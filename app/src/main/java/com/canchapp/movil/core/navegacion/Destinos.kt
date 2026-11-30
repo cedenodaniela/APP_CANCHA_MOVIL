@@ -38,6 +38,10 @@ sealed interface Destino {
     @Serializable
     data object Ajustes : Destino
 
+    /** Pantalla 8 · Verificación de comprobantes del administrador (RF-09). */
+    @Serializable
+    data object Comprobantes : Destino
+
     /** Pantalla 9 · Canchas del administrador (RF-04). */
     @Serializable
     data object Canchas : Destino

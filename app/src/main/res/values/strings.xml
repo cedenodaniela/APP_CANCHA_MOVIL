@@ -241,6 +241,35 @@
     <string name="estado_en_verificacion">En verificación</string>
     <string name="texto_reserva_expirada">El tiempo para subir el comprobante terminó y el horario se liberó.</string>
     <string name="estado_expirada">Expirada</string>
+    <string name="estado_pagada">Pagada</string>
+    <string name="estado_rechazada">Rechazada</string>
+    <string name="texto_pago_aprobado">Tu pago fue aprobado. ¡Te esperamos en la cancha!</string>
+    <string name="texto_comprobante_rechazado">Tu comprobante fue rechazado: %1$s. El horario quedó libre; puedes hacer una nueva reserva.</string>
+
+    <!-- Verificación de comprobantes del administrador (pantalla 8, RF-09) -->
+    <string name="titulo_comprobantes">Comprobantes</string>
+    <string name="titulo_revisar_comprobante">Revisar comprobante</string>
+    <string name="sin_comprobantes">No hay comprobantes por revisar.</string>
+    <plurals name="ayuda_comprobantes">
+        <item quantity="one">%d comprobante por revisar, del más antiguo al más reciente.</item>
+        <item quantity="other">%d comprobantes por revisar, del más antiguo al más reciente.</item>
+    </plurals>
+    <string name="texto_subido_a_las">· subido a las %1$s</string>
+    <string name="descripcion_comprobante_de">Comprobante de %1$s</string>
+    <string name="etiqueta_cliente">Cliente</string>
+    <string name="campo_telefono_cliente">Teléfono</string>
+    <string name="etiqueta_monto_esperado">Monto esperado</string>
+    <string name="accion_aprobar">Aprobar</string>
+    <string name="accion_rechazar">Rechazar</string>
+    <string name="titulo_aprobar_pago">¿Aprobar el pago?</string>
+    <string name="texto_aprobar_pago">Confirma que recibiste $%1$s de %2$s. La reserva quedará pagada.</string>
+    <string name="titulo_rechazar_comprobante">Rechazar comprobante</string>
+    <string name="texto_rechazar_comprobante">La reserva quedará rechazada y el horario libre. El cliente verá este motivo.</string>
+    <string name="motivo_monto_no_coincide">El monto no coincide</string>
+    <string name="motivo_comprobante_ilegible">No se puede leer el comprobante</string>
+    <string name="motivo_transferencia_no_llego">No llegó la transferencia</string>
+    <string name="texto_pago_aprobado_admin">Pago aprobado. Se avisó al cliente.</string>
+    <string name="texto_comprobante_rechazado_admin">Comprobante rechazado y horario liberado. Se avisó al cliente.</string>
 
     <!-- Reserva en curso en la pantalla Reservar (RF-08) -->
     <string name="titulo_reserva_en_curso">Tienes una reserva pendiente</string>
@@ -250,6 +279,7 @@
     <!-- Menú del administrador y cierre de sesión (mejora de navegación) -->
     <string name="menu_abrir">Abrir menú</string>
     <string name="menu_agenda">Agenda</string>
+    <string name="menu_comprobantes">Comprobantes</string>
     <string name="menu_canchas">Canchas</string>
     <string name="menu_ajustes">Ajustes del complejo</string>
     <string name="menu_salir">Salir</string>
