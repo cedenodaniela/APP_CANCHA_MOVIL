@@ -1,0 +1,395 @@
+package com.canchapp.movil.cliente.pago
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.canchapp.movil.R
+import com.canchapp.movil.cliente.reservar.data.DatosBancariosDto
+import com.canchapp.movil.cliente.reservar.data.EstadosReserva
+import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
+import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.TipoAviso
+import com.canchapp.movil.ui.componentes.rememberSelectorFoto
+import com.canchapp.movil.ui.componentes.textoDe
+import com.canchapp.movil.ui.theme.Azul
+import com.canchapp.movil.ui.theme.CanchAppTheme
+import com.canchapp.movil.ui.theme.Naranja
+import com.canchapp.movil.ui.theme.Rojo
+import com.canchapp.movil.ui.theme.TextoSuave
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Etiquetas para las pruebas de pantalla. */
+object EtiquetasPago {
+    const val CONTADOR = "pago_contador"
+    const val CAMARA = "pago_camara"
+    const val GALERIA = "pago_galeria"
+    const val ENVIAR = "pago_enviar"
+    const val LISTO = "pago_listo"
+    const val OTRO_HORARIO = "pago_otro_horario"
+    const val REINTENTAR = "pago_reintentar"
+}
+
+/** Lo que la persona puede hacer al pagar. */
+data class AccionesPago(
+    val alVolver: () -> Unit = {},
+    val alTomarFoto: () -> Unit = {},
+    val alElegirGaleria: () -> Unit = {},
+    val alEnviar: () -> Unit = {},
+    val alRecargar: () -> Unit = {},
+    /** Vuelve a la disponibilidad: el pago terminó o la reserva expiró. */
+    val alTerminar: () -> Unit = {},
+)
+
+private val ZONA: ZoneId = ZoneId.of("America/Guayaquil")
+private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
+
+/**
+ * Pantalla 4 · Pago por transferencia (RF-08).
+ *
+ * Datos bancarios, monto y un contador hasta la hora límite que manda el backend (RN-05). El cliente
+ * toma o elige la foto del comprobante y la envía; la reserva queda «En verificación».
+ */
+@Composable
+fun PagoScreen(
+    reservaId: Long,
+    alVolver: () -> Unit,
+    alTerminar: () -> Unit,
+    viewModel: PagoViewModel = hiltViewModel(),
+) {
+    LaunchedEffect(reservaId) { viewModel.iniciar(reservaId) }
+    val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val selector = rememberSelectorFoto("comprobante", viewModel::elegirFoto)
+    PagoContenido(
+        estado = estado,
+        acciones = AccionesPago(
+            alVolver = alVolver,
+            alTomarFoto = selector.tomarFoto,
+            alElegirGaleria = selector.elegirDeGaleria,
+            alEnviar = viewModel::enviar,
+            alRecargar = viewModel::cargar,
+            alTerminar = alTerminar,
+        ),
+    )
+}
+
+/** Pago sin estado propio: se prueba y se previsualiza con cualquier [EstadoPago]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.titulo_pago)) },
+                navigationIcon = {
+                    IconButton(onClick = acciones.alVolver) {
+                        Icon(painterResource(R.drawable.ic_atras), contentDescription = stringResource(R.string.accion_volver))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        },
+    ) { relleno ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(relleno),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                val reserva = estado.reserva
+                when {
+                    estado.cargando -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
+                    reserva == null -> {
+                        estado.error?.let { Aviso(textoDe(it)) }
+                        OutlinedButton(
+                            onClick = acciones.alRecargar,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag(EtiquetasPago.REINTENTAR),
+                        ) { Text(stringResource(R.string.accion_reintentar)) }
+                    }
+                    reserva.estado == EstadosReserva.PENDIENTE_COMPROBANTE -> Pendiente(reserva, estado, acciones)
+                    reserva.estado == EstadosReserva.EN_VERIFICACION -> Enviado(reserva, acciones.alTerminar)
+                    reserva.estado == EstadosReserva.EXPIRADA -> Expirada(acciones.alTerminar)
+                    else -> OtroEstado(reserva, acciones.alTerminar)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pendiente(reserva: ReservaDetalleDto, estado: EstadoPago, acciones: AccionesPago) {
+    reserva.venceComprobanteEn?.let { Contador(it, acciones.alRecargar) }
+    DatosTransferencia(reserva.datosBancarios, reserva.total)
+    Text(
+        "${reserva.cancha} · ${reserva.inicio} – ${reserva.fin}",
+        style = MaterialTheme.typography.bodyMedium,
+        color = TextoSuave,
+    )
+
+    Text(stringResource(R.string.seccion_comprobante), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    estado.foto?.let { foto ->
+        AsyncImage(
+            model = foto,
+            contentDescription = stringResource(R.string.descripcion_comprobante),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(3f / 4f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+    } ?: Text(stringResource(R.string.ayuda_comprobante), style = MaterialTheme.typography.bodyMedium)
+
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = acciones.alTomarFoto,
+            enabled = !estado.enviando,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag(EtiquetasPago.CAMARA),
+        ) {
+            Icon(painterResource(R.drawable.ic_camara), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.accion_tomar_foto))
+        }
+        OutlinedButton(
+            onClick = acciones.alElegirGaleria,
+            enabled = !estado.enviando,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .testTag(EtiquetasPago.GALERIA),
+        ) {
+            Icon(painterResource(R.drawable.ic_galeria), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.accion_elegir_galeria))
+        }
+    }
+
+    if (estado.fotoIlegible) Aviso(stringResource(R.string.foto_ilegible))
+    estado.errorEnvio?.let { Aviso(textoDe(it)) }
+
+    Button(
+        onClick = acciones.alEnviar,
+        enabled = estado.puedeEnviar,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag(EtiquetasPago.ENVIAR),
+    ) {
+        if (estado.enviando) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+        } else {
+            Text(stringResource(R.string.accion_enviar_comprobante))
+        }
+    }
+}
+
+/**
+ * Minutos y segundos que faltan para la hora límite del backend. La app no calcula el plazo: solo
+ * resta la hora actual a esa hora. Al llegar a cero vuelve a preguntar al backend, que expira la
+ * reserva (RN-05).
+ */
+@Composable
+private fun Contador(venceEn: String, alTerminar: () -> Unit) {
+    val limite = remember(venceEn) { runCatching { Instant.parse(venceEn) }.getOrNull() } ?: return
+    val restante by produceState(Duration.between(Instant.now(), limite), limite) {
+        while (true) {
+            value = Duration.between(Instant.now(), limite)
+            if (value.isNegative || value.isZero) break
+            delay(1_000)
+        }
+    }
+    val terminado = restante.isNegative || restante.isZero
+    LaunchedEffect(terminado) { if (terminado) alTerminar() }
+
+    val segundos = maxOf(0L, restante.seconds)
+    Surface(
+        color = Naranja,
+        contentColor = Color.White,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(EtiquetasPago.CONTADOR),
+    ) {
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.estado_pendiente_comprobante), style = MaterialTheme.typography.labelLarge)
+            Text(
+                "%02d:%02d".format(segundos / 60, segundos % 60),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                // Los lectores de pantalla anuncian el tiempo sin interrumpir cada segundo.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Text(
+                stringResource(R.string.texto_vence_comprobante, limite.atZone(ZONA).format(FORMATO_HORA)),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DatosTransferencia(datos: DatosBancariosDto, total: String) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.titulo_datos_transferencia), style = MaterialTheme.typography.titleMedium)
+            Fila(R.string.campo_banco, datos.banco)
+            Fila(
+                R.string.campo_tipo_cuenta,
+                stringResource(if (datos.tipoCuenta == "CORRIENTE") R.string.tipo_cuenta_corriente else R.string.tipo_cuenta_ahorros),
+            )
+            Fila(R.string.campo_numero_cuenta, datos.numeroCuenta)
+            Fila(R.string.campo_titular, datos.titular)
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.etiqueta_monto), style = MaterialTheme.typography.titleMedium)
+                Text("$$total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fila(etiqueta: Int, valor: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(etiqueta), style = MaterialTheme.typography.bodyMedium, color = TextoSuave)
+        Spacer(Modifier.size(12.dp))
+        Text(valor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Enviado(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
+    Aviso(stringResource(R.string.texto_comprobante_recibido), tipo = TipoAviso.EXITO)
+    Text(
+        stringResource(R.string.estado_en_verificacion),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Azul,
+    )
+    Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin} · $${reserva.total}", style = MaterialTheme.typography.bodyLarge)
+    BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)
+}
+
+@Composable
+private fun Expirada(alTerminar: () -> Unit) {
+    Aviso(stringResource(R.string.texto_reserva_expirada))
+    Text(
+        stringResource(R.string.estado_expirada),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Rojo,
+    )
+    BotonFinal(R.string.accion_otro_horario, EtiquetasPago.OTRO_HORARIO, alTerminar)
+}
+
+@Composable
+private fun OtroEstado(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
+    Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin}", style = MaterialTheme.typography.bodyLarge)
+    BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)
+}
+
+@Composable
+private fun BotonFinal(texto: Int, etiqueta: String, alTocar: () -> Unit) {
+    Button(
+        onClick = alTocar,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag(etiqueta),
+    ) { Text(stringResource(texto)) }
+}
+
+private val RESERVA_PREVIA = ReservaDetalleDto(
+    id = 9, canchaId = 1, cancha = "Cancha 1", fecha = "2026-11-29", inicio = "18:00", fin = "19:00",
+    estado = EstadosReserva.PENDIENTE_COMPROBANTE, metodoPago = "TRANSFERENCIA", total = "25.00",
+    venceComprobanteEn = "2099-01-01T00:00:00Z",
+    datosBancarios = DatosBancariosDto("Banco Pichincha", "AHORROS", "2201234567", "Complejo Deportivo Calceta"),
+)
+
+@Preview(showSystemUi = true)
+@Composable
+private fun PagoPreview() {
+    CanchAppTheme { PagoContenido(EstadoPago(cargando = false, reserva = RESERVA_PREVIA), AccionesPago()) }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+private fun PagoEnviadoPreview() {
+    CanchAppTheme {
+        PagoContenido(
+            EstadoPago(cargando = false, reserva = RESERVA_PREVIA.copy(estado = EstadosReserva.EN_VERIFICACION)),
+            AccionesPago(),
+        )
+    }
+}

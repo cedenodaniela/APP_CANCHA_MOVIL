@@ -4,6 +4,7 @@ import com.canchapp.movil.cliente.reservar.data.BloqueDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.DisponibilidadDto
 import com.canchapp.movil.cliente.reservar.data.DisponibilidadRepository
+import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.core.red.MensajeError
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -35,12 +36,16 @@ class DisponibilidadViewModelTest {
 
     private val despachador = StandardTestDispatcher()
     private val repositorio = mockk<DisponibilidadRepository>()
+    private val reservas = mockk<ReservasRepository>()
 
     private val hoy = LocalDate.of(2026, 11, 28)
     private val manana = hoy.plusDays(1)
 
     @Before
-    fun preparar() = Dispatchers.setMain(despachador)
+    fun preparar() {
+        Dispatchers.setMain(despachador)
+        coEvery { reservas.enCurso() } returns Result.success(emptyList())
+    }
 
     @After
     fun limpiar() = Dispatchers.resetMain()
@@ -60,7 +65,7 @@ class DisponibilidadViewModelTest {
     fun `dado el backend, cuando entra la pantalla, entonces consulta hoy y muestra la primera cancha`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre), cancha(2)))
 
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         assertTrue(viewModel.estado.value.cargando)
         advanceUntilIdle()
 
@@ -75,7 +80,7 @@ class DisponibilidadViewModelTest {
     @Test
     fun `dadas dos canchas, cuando se cambia de cancha, entonces se muestra la otra sin volver a consultar`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre), cancha(2)))
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
 
         viewModel.cambiarCancha(2)
@@ -88,7 +93,7 @@ class DisponibilidadViewModelTest {
     fun `dada la cancha 2 elegida, cuando se cambia la fecha, entonces se sigue viendo la cancha 2`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1), cancha(2)))
         coEvery { repositorio.consultar(manana) } returns Result.success(respuesta(manana, cancha(1), cancha(2)))
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
 
         viewModel.cambiarCancha(2)
@@ -112,7 +117,7 @@ class DisponibilidadViewModelTest {
                     ),
                 ),
             )
-            val viewModel = DisponibilidadViewModel(repositorio)
+            val viewModel = DisponibilidadViewModel(repositorio, reservas)
             advanceUntilIdle()
 
             viewModel.cambiarFecha(manana)
@@ -135,7 +140,7 @@ class DisponibilidadViewModelTest {
                 Result.success(respuesta(manana, cancha(1)))
             }
             coEvery { repositorio.consultar(pasado) } returns Result.success(respuesta(pasado, cancha(1)))
-            val viewModel = DisponibilidadViewModel(repositorio)
+            val viewModel = DisponibilidadViewModel(repositorio, reservas)
             advanceUntilIdle()
 
             viewModel.cambiarFecha(manana)
@@ -148,7 +153,7 @@ class DisponibilidadViewModelTest {
     @Test
     fun `dado un bloque libre y uno ocupado, cuando se tocan, entonces solo se marca el libre`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre, ocupado)))
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
 
         viewModel.alternarBloque(libre.inicio)
@@ -162,7 +167,7 @@ class DisponibilidadViewModelTest {
     @Test
     fun `dado un bloque marcado, cuando se cambia de cancha, entonces se desmarca`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre), cancha(2, libre)))
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
 
         viewModel.alternarBloque(libre.inicio)
@@ -175,7 +180,7 @@ class DisponibilidadViewModelTest {
     fun `dado un error en la primera consulta, cuando se reintenta, entonces vuelve a consultar hoy`() = runTest(despachador) {
         coEvery { repositorio.consultar(null) } returns Result.failure(java.io.IOException("sin red")) andThen
             Result.success(respuesta(hoy, cancha(1)))
-        val viewModel = DisponibilidadViewModel(repositorio)
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
         assertTrue(viewModel.estado.value.error != null)
 

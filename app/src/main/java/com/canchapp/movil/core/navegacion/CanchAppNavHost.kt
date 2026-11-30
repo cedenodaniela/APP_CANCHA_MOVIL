@@ -27,6 +27,7 @@ import com.canchapp.movil.auth.login.LoginScreen
 import com.canchapp.movil.auth.recuperacion.RecuperarScreen
 import com.canchapp.movil.auth.recuperacion.RestablecerScreen
 import com.canchapp.movil.auth.registro.RegistroScreen
+import com.canchapp.movil.cliente.pago.PagoScreen
 import com.canchapp.movil.cliente.reservar.ConfirmarReservaScreen
 import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
@@ -178,6 +179,7 @@ fun CanchAppNavHost(
                 .collectAsStateWithLifecycle()
             DisponibilidadScreen(
                 alSalir = viewModel::cerrarSesion,
+                alPagar = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
                 alContinuar = { canchaId, fecha, bloques ->
                     navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
                 },
@@ -196,6 +198,25 @@ fun CanchAppNavHost(
                     navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR_DISPONIBILIDAD, true)
                     navController.popBackStack()
                 },
+                alPagar = { id ->
+                    // La confirmación sale de la pila: desde el pago, Atrás vuelve a la disponibilidad.
+                    navController.navigate(Destino.Pago(id)) {
+                        popUpTo<Destino.Reservar> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+        composable<Destino.Pago> { entrada ->
+            val volverAReservar: () -> Unit = {
+                // Al volver, la disponibilidad y la reserva en curso se consultan de nuevo.
+                navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR_DISPONIBILIDAD, true)
+                navController.popBackStack()
+            }
+            PagoScreen(
+                reservaId = entrada.toRoute<Destino.Pago>().reservaId,
+                alVolver = volverAReservar,
+                alTerminar = volverAReservar,
             )
         }
         composable<Destino.Agenda> {
