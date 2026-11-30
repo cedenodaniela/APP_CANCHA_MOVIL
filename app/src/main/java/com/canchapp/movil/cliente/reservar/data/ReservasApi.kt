@@ -102,6 +102,33 @@ data class ReservaDetalleDto(
     val venceComprobanteEn: String? = null,
     val motivoRechazo: String? = null,
     val datosBancarios: DatosBancariosDto,
+    /** Si se puede cancelar ahora (RN-09), hasta cuándo y cuánto volvería al saldo. Lo decide el backend. */
+    val cancelable: Boolean = false,
+    val cancelableHasta: String? = null,
+    val saldoAlCancelar: String? = null,
+)
+
+/** Resultado de cancelar (RF-12): lo que pasó a saldo y el saldo que quedó. */
+@Serializable
+data class CancelacionDto(
+    val reservaId: Long,
+    val estado: String,
+    val saldoAcreditado: String,
+    val saldo: String,
+)
+
+/** El saldo a favor del cliente y sus últimos movimientos (RF-11, RF-12). */
+@Serializable
+data class SaldoDto(val saldo: String, val movimientos: List<MovimientoSaldoDto> = emptyList())
+
+/** Un movimiento del saldo. `suma` dice si aumentó el saldo; `tipo` es `CANCELACION`, `USO` o `DEVOLUCION`. */
+@Serializable
+data class MovimientoSaldoDto(
+    val tipo: String,
+    val suma: Boolean,
+    val monto: String,
+    val fecha: String,
+    val reservaId: Long? = null,
 )
 
 /** «Mis reservas» (RF-14): una lista con su página. En las próximas siempre viene todo en la página 0. */
@@ -148,6 +175,12 @@ interface ReservasApi {
     @GET("reservas/mias")
     suspend fun mias(@Query("vista") vista: String, @Query("pagina") pagina: Int): MisReservasDto
 
+    @POST("reservas/{id}/cancelar")
+    suspend fun cancelar(@Path("id") id: Long): CancelacionDto
+
+    @GET("saldo")
+    suspend fun saldo(): SaldoDto
+
     /** El comprobante va en la parte `comprobante`, en JPG o PNG de hasta 5 MB; el backend lo guarda como WebP. */
     @Multipart
     @PUT("reservas/{id}/comprobante")
@@ -180,6 +213,15 @@ class ReservasRepository @Inject constructor(
 
     /** Una página del historial, de la más reciente a la más antigua (RF-14). La primera es la 0. */
     suspend fun historial(pagina: Int): Result<MisReservasDto> = intentar { api.mias("historial", pagina) }
+
+    /**
+     * Cancela la reserva (RF-12). Si está en verificación, el backend no la cancela, avisa al
+     * administrador y responde 409 `RESERVA_EN_VERIFICACION` (RN-11).
+     */
+    suspend fun cancelar(id: Long): Result<CancelacionDto> = intentar { api.cancelar(id) }
+
+    /** El saldo a favor y sus últimos movimientos (RF-11, RF-12). */
+    suspend fun saldo(): Result<SaldoDto> = intentar { api.saldo() }
 
     /** @param jpg la foto ya preparada por [com.canchapp.movil.core.imagenes.PreparadorFoto] */
     suspend fun subirComprobante(id: Long, jpg: ByteArray): Result<ComprobanteSubidoDto> = intentar {

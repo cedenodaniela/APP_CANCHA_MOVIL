@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
+import com.canchapp.movil.cliente.reservar.data.SaldoDto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,7 +16,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /** Las dos pestañas de «Mis reservas». */
-enum class PestanaMisReservas { PROXIMAS, HISTORIAL }
+enum class PestanaMisReservas { PROXIMAS, HISTORIAL, SALDO }
+
+/** El saldo a favor y sus movimientos (RF-11, RF-12). */
+data class EstadoSaldo(
+    val cargando: Boolean = false,
+    val error: MensajeError? = null,
+    val saldo: SaldoDto? = null,
+)
 
 /**
  * Una lista que llega del backend.
@@ -38,6 +46,7 @@ data class EstadoMisReservas(
     val pestana: PestanaMisReservas = PestanaMisReservas.PROXIMAS,
     val proximas: ListaReservas = ListaReservas(),
     val historial: ListaReservas = ListaReservas(),
+    val saldo: EstadoSaldo = EstadoSaldo(),
 ) {
     val actual: ListaReservas
         get() = if (pestana == PestanaMisReservas.PROXIMAS) proximas else historial
@@ -59,6 +68,7 @@ class MisReservasViewModel @Inject constructor(
 
     init {
         cargarProximas()
+        cargarSaldo()
     }
 
     fun elegir(pestana: PestanaMisReservas) {
@@ -69,11 +79,26 @@ class MisReservasViewModel @Inject constructor(
     /** Vuelve a pedir las listas que ya se cargaron (por ejemplo, al volver de pagar una reserva). */
     fun recargar() {
         cargarProximas()
+        cargarSaldo()
         if (_estado.value.historial.cargada) cargarHistorial()
     }
 
     /** Reintenta la pestaña que se está viendo. */
-    fun reintentar() = if (_estado.value.pestana == PestanaMisReservas.PROXIMAS) cargarProximas() else cargarHistorial()
+    fun reintentar() = when (_estado.value.pestana) {
+        PestanaMisReservas.PROXIMAS -> cargarProximas()
+        PestanaMisReservas.HISTORIAL -> cargarHistorial()
+        PestanaMisReservas.SALDO -> cargarSaldo()
+    }
+
+    /** El saldo se muestra arriba y en su pestaña; cancelar una reserva pagada lo cambia (RF-12). */
+    private fun cargarSaldo() {
+        _estado.update { it.copy(saldo = it.saldo.copy(cargando = it.saldo.saldo == null, error = null)) }
+        viewModelScope.launch {
+            reservas.saldo()
+                .onSuccess { s -> _estado.update { it.copy(saldo = EstadoSaldo(saldo = s)) } }
+                .onFailure { falla -> _estado.update { it.copy(saldo = it.saldo.copy(cargando = false, error = falla.aMensajeError())) } }
+        }
+    }
 
     /** Pide la página siguiente del historial. */
     fun cargarMas() {

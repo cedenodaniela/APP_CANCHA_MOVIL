@@ -29,6 +29,8 @@ data class ComprobantePendienteDto(
     val fin: String,
     val total: String,
     val subidoEn: String? = null,
+    /** El cliente quiso cancelar mientras esperaba (RN-11): conviene revisarlo primero. */
+    val cancelacionSolicitada: Boolean = false,
 )
 
 @Serializable

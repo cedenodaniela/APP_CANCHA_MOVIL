@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -28,12 +30,16 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +87,8 @@ object EtiquetasPago {
     const val LISTO = "pago_listo"
     const val OTRO_HORARIO = "pago_otro_horario"
     const val REINTENTAR = "pago_reintentar"
+    const val CANCELAR = "pago_cancelar"
+    const val CONFIRMAR_CANCELAR = "pago_confirmar_cancelar"
 }
 
 /** Lo que la persona puede hacer al pagar. */
@@ -90,6 +98,7 @@ data class AccionesPago(
     val alElegirGaleria: () -> Unit = {},
     val alEnviar: () -> Unit = {},
     val alRecargar: () -> Unit = {},
+    val alCancelar: () -> Unit = {},
     /** Vuelve a la disponibilidad: el pago terminó o la reserva expiró. */
     val alTerminar: () -> Unit = {},
 )
@@ -121,6 +130,7 @@ fun PagoScreen(
             alElegirGaleria = selector.elegirDeGaleria,
             alEnviar = viewModel::enviar,
             alRecargar = viewModel::cargar,
+            alCancelar = viewModel::cancelar,
             alTerminar = alTerminar,
         ),
     )
@@ -181,6 +191,9 @@ fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
                     reserva.estado == EstadosReserva.CONFIRMADA -> Confirmada(reserva, acciones.alTerminar)
                     reserva.estado == EstadosReserva.RECHAZADA -> Rechazada(reserva, acciones.alTerminar)
                     else -> OtroEstado(reserva, acciones.alTerminar)
+                }
+                if (reserva != null && !estado.cargando) {
+                    SeccionCancelar(reserva, estado, acciones.alCancelar)
                 }
             }
         }
@@ -355,6 +368,72 @@ private fun Expirada(alTerminar: () -> Unit) {
         color = Rojo,
     )
     BotonFinal(R.string.accion_otro_horario, EtiquetasPago.OTRO_HORARIO, alTerminar)
+}
+
+/**
+ * Cancelar la reserva (RF-12). Aparece si el backend dice que es cancelable, y también con el
+ * comprobante en verificación: ahí el intento no cancela, pero avisa al administrador (RN-11).
+ */
+@Composable
+private fun SeccionCancelar(reserva: ReservaDetalleDto, estado: EstadoPago, alCancelar: () -> Unit) {
+    var confirmando by rememberSaveable(reserva.id) { mutableStateOf(false) }
+    estado.cancelacion?.let { c ->
+        Aviso(
+            if (c.saldoAcreditado.toBigDecimalOrNull()?.signum() == 1) {
+                stringResource(R.string.texto_cancelada_con_saldo, c.saldoAcreditado, c.saldo)
+            } else {
+                stringResource(R.string.texto_cancelada_sin_saldo)
+            },
+            tipo = TipoAviso.EXITO,
+        )
+    }
+    estado.errorCancelacion?.let { Aviso(textoDe(it)) }
+    val enVerificacion = reserva.estado == EstadosReserva.EN_VERIFICACION
+    if (!reserva.cancelable && !enVerificacion) return
+
+    reserva.cancelableHasta?.let { hasta ->
+        val hora = runCatching { Instant.parse(hasta).atZone(ZONA).format(FORMATO_HORA) }.getOrNull()
+        if (hora != null) {
+            Text(stringResource(R.string.texto_cancelable_hasta, hora), style = MaterialTheme.typography.bodyMedium, color = TextoSuave)
+        }
+    }
+    OutlinedButton(
+        onClick = { confirmando = true },
+        enabled = !estado.cancelando,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Rojo),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .testTag(EtiquetasPago.CANCELAR),
+    ) { Text(stringResource(R.string.accion_cancelar_reserva)) }
+
+    if (confirmando) {
+        val saldo = reserva.saldoAlCancelar
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text(stringResource(R.string.titulo_cancelar_reserva)) },
+            text = {
+                Text(
+                    when {
+                        enVerificacion -> stringResource(R.string.texto_cancelar_en_verificacion)
+                        saldo != null && saldo.toBigDecimalOrNull()?.signum() == 1 ->
+                            stringResource(R.string.texto_cancelar_con_saldo, saldo)
+                        else -> stringResource(R.string.texto_cancelar_sin_saldo)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmando = false
+                        alCancelar()
+                    },
+                    modifier = Modifier.testTag(EtiquetasPago.CONFIRMAR_CANCELAR),
+                ) { Text(stringResource(R.string.accion_si_cancelar), color = Rojo) }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = false }) { Text(stringResource(R.string.accion_no)) } },
+        )
+    }
 }
 
 /** Reserva en efectivo (RF-10): confirmada, se paga en el complejo. */

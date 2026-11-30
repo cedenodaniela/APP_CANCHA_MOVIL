@@ -3,6 +3,7 @@ package com.canchapp.movil.cliente.pago
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.canchapp.movil.cliente.reservar.data.CancelacionDto
 import com.canchapp.movil.cliente.reservar.data.EstadosReserva
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
@@ -34,6 +35,10 @@ data class EstadoPago(
     val fotoIlegible: Boolean = false,
     val enviando: Boolean = false,
     val errorEnvio: MensajeError? = null,
+    val cancelando: Boolean = false,
+    val errorCancelacion: MensajeError? = null,
+    /** La cancelación que se acaba de hacer, para el aviso con el saldo acreditado (RF-12). */
+    val cancelacion: CancelacionDto? = null,
 ) {
     /** Solo una reserva que espera su comprobante acepta uno. */
     val puedeEnviar: Boolean
@@ -76,6 +81,24 @@ class PagoViewModel @Inject constructor(
             reservas.detalle(id)
                 .onSuccess { r -> _estado.update { it.copy(cargando = false, reserva = r) } }
                 .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+        }
+    }
+
+    /**
+     * Cancela la reserva (RF-12). El plazo, el monto y si se puede los decide el backend; con el
+     * comprobante en verificación responde con su mensaje y avisa al administrador (RN-11).
+     */
+    fun cancelar() {
+        val id = reservaId ?: return
+        if (_estado.value.cancelando) return
+        _estado.update { it.copy(cancelando = true, errorCancelacion = null) }
+        viewModelScope.launch {
+            reservas.cancelar(id)
+                .onSuccess { c ->
+                    _estado.update { it.copy(cancelando = false, cancelacion = c) }
+                    cargar()
+                }
+                .onFailure { falla -> _estado.update { it.copy(cancelando = false, errorCancelacion = falla.aMensajeError()) } }
         }
     }
 
