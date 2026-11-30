@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -28,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +69,7 @@ import java.util.Locale
 object EtiquetasDisponibilidad {
     const val REINTENTAR = "disponibilidad_reintentar"
     const val SALIR = "disponibilidad_salir"
+    const val CONTINUAR = "disponibilidad_continuar"
     fun fecha(fecha: LocalDate) = "disponibilidad_fecha_$fecha"
     fun cancha(id: Long) = "disponibilidad_cancha_$id"
     fun bloque(inicio: String) = "disponibilidad_bloque_$inicio"
@@ -77,6 +82,7 @@ data class AccionesDisponibilidad(
     val alCambiarCancha: (Long) -> Unit = {},
     val alTocarBloque: (String) -> Unit = {},
     val alReintentar: () -> Unit = {},
+    val alContinuar: () -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -96,9 +102,19 @@ private const val COLUMNAS = 3
 @Composable
 fun DisponibilidadScreen(
     alSalir: () -> Unit,
+    alContinuar: (canchaId: Long, fecha: String, bloques: List<String>) -> Unit,
+    recargar: Boolean = false,
+    alRecargar: () -> Unit = {},
     viewModel: DisponibilidadViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Al volver de la confirmación (horario tomado o reserva creada) la grilla se vuelve a consultar.
+    LaunchedEffect(recargar) {
+        if (recargar) {
+            viewModel.reintentar()
+            alRecargar()
+        }
+    }
     DisponibilidadContenido(
         estado = estado,
         acciones = AccionesDisponibilidad(
@@ -107,6 +123,13 @@ fun DisponibilidadScreen(
             alCambiarCancha = viewModel::cambiarCancha,
             alTocarBloque = viewModel::alternarBloque,
             alReintentar = viewModel::reintentar,
+            alContinuar = {
+                val cancha = estado.cancha
+                val fecha = estado.fecha
+                if (cancha != null && fecha != null && estado.seleccionados.isNotEmpty()) {
+                    alContinuar(cancha.id, fecha.toString(), estado.seleccionados.sorted())
+                }
+            },
         ),
     )
 }
@@ -135,6 +158,29 @@ fun DisponibilidadContenido(estado: EstadoDisponibilidad, acciones: AccionesDisp
                     actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
+        },
+        bottomBar = {
+            if (estado.seleccionados.isNotEmpty()) {
+                Surface(shadowElevation = 8.dp) {
+                    Button(
+                        onClick = acciones.alContinuar,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(16.dp)
+                            .heightIn(min = 52.dp)
+                            .testTag(EtiquetasDisponibilidad.CONTINUAR),
+                    ) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.accion_continuar_bloques,
+                                estado.seleccionados.size,
+                                estado.seleccionados.size,
+                            ),
+                        )
+                    }
+                }
+            }
         },
     ) { relleno ->
         Box(

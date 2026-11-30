@@ -203,6 +203,30 @@
     <string name="bloque_elegido">Elegido</string>
     <string name="libre">Libre</string>
     <string name="ocupado">Ocupado</string>
+    <plurals name="accion_continuar_bloques">
+        <item quantity="one">Continuar · %d bloque</item>
+        <item quantity="other">Continuar · %d bloques</item>
+    </plurals>
+
+    <!-- Confirmación de la reserva (pantalla 3, RF-07) -->
+    <string name="titulo_confirmar_reserva">Confirmar reserva</string>
+    <string name="titulo_reserva_creada">Reserva creada</string>
+    <string name="etiqueta_cancha">Cancha</string>
+    <string name="etiqueta_fecha">Fecha</string>
+    <string name="etiqueta_horario">Horario</string>
+    <string name="etiqueta_pago">Pago</string>
+    <string name="etiqueta_total">Total</string>
+    <string name="pago_transferencia">Transferencia</string>
+    <plurals name="texto_plazo_comprobante">
+        <item quantity="one">Al reservar tendrás %1$d minuto para subir el comprobante de la transferencia. Si no lo subes, el horario se libera.</item>
+        <item quantity="other">Al reservar tendrás %1$d minutos para subir el comprobante de la transferencia. Si no lo subes, el horario se libera.</item>
+    </plurals>
+    <string name="accion_reservar">Reservar</string>
+    <string name="accion_otro_horario">Elegir otro horario</string>
+    <string name="accion_listo">Listo</string>
+    <string name="texto_reserva_creada">¡Listo! Tu horario quedó apartado.</string>
+    <string name="estado_pendiente_comprobante">Pendiente de comprobante</string>
+    <string name="texto_vence_comprobante">Sube el comprobante de la transferencia antes de las %1$s.</string>
 
     <!-- Menú del administrador y cierre de sesión (mejora de navegación) -->
     <string name="menu_abrir">Abrir menú</string>

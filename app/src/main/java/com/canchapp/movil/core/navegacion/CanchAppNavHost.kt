@@ -27,6 +27,7 @@ import com.canchapp.movil.auth.login.LoginScreen
 import com.canchapp.movil.auth.recuperacion.RecuperarScreen
 import com.canchapp.movil.auth.recuperacion.RestablecerScreen
 import com.canchapp.movil.auth.registro.RegistroScreen
+import com.canchapp.movil.cliente.reservar.ConfirmarReservaScreen
 import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.ui.componentes.MenuAdministrador
@@ -52,6 +53,7 @@ import com.canchapp.movil.ui.componentes.SeccionAdministrador
  */
 /** Clave con la que el registro le pasa al login el correo de la cuenta creada. */
 private const val CLAVE_CORREO_REGISTRADO = "correo_registrado"
+private const val CLAVE_RECARGAR_DISPONIBILIDAD = "recargar_disponibilidad"
 
 @Composable
 fun CanchAppNavHost(
@@ -171,8 +173,30 @@ fun CanchAppNavHost(
                 alIniciarSesion = { navController.popBackStack() },
             )
         }
-        composable<Destino.Reservar> {
-            DisponibilidadScreen(alSalir = viewModel::cerrarSesion)
+        composable<Destino.Reservar> { entrada ->
+            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR_DISPONIBILIDAD, false)
+                .collectAsStateWithLifecycle()
+            DisponibilidadScreen(
+                alSalir = viewModel::cerrarSesion,
+                alContinuar = { canchaId, fecha, bloques ->
+                    navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
+                },
+                recargar = recargar,
+                alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR_DISPONIBILIDAD] = false },
+            )
+        }
+        composable<Destino.ConfirmarReserva> { entrada ->
+            val destino = entrada.toRoute<Destino.ConfirmarReserva>()
+            ConfirmarReservaScreen(
+                canchaId = destino.canchaId,
+                fecha = destino.fecha,
+                bloques = destino.bloques,
+                alVolver = { navController.popBackStack() },
+                alElegirOtroHorario = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR_DISPONIBILIDAD, true)
+                    navController.popBackStack()
+                },
+            )
         }
         composable<Destino.Agenda> {
             MenuAdministrador(SeccionAdministrador.AGENDA, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
