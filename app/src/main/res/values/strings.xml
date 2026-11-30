@@ -193,11 +193,14 @@
     <string name="accion_aceptar">Aceptar</string>
 
     <!-- Disponibilidad del cliente (pantalla 2, RF-06) -->
-    <string name="titulo_disponibilidad">Disponibilidad</string>
     <string name="selector_cancha">Cancha</string>
     <string name="selector_fecha">Fecha</string>
     <string name="cargando_disponibilidad">Consultando la disponibilidad…</string>
-    <string name="sin_disponibilidad">No hay horarios disponibles para esta fecha.</string>
+    <string name="sin_disponibilidad">No quedan horarios para esta fecha. Prueba con otro día.</string>
+    <string name="sin_canchas_disponibles">Por ahora no hay canchas disponibles.</string>
+    <string name="fecha_hoy">Hoy</string>
+    <string name="fecha_manana">Mañana</string>
+    <string name="bloque_elegido">Elegido</string>
     <string name="libre">Libre</string>
     <string name="ocupado">Ocupado</string>
 

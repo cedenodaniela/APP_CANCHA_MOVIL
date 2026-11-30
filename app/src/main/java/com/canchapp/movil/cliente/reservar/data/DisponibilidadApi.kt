@@ -4,11 +4,26 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-/** Un bloque de disponibilidad que devuelve `GET /api/v1/disponibilidad` (RF-06). */
+/** Respuesta de `GET /api/v1/disponibilidad` (RF-06): todo lo que la pantalla muestra, ya resuelto. */
+@Serializable
+data class DisponibilidadDto(
+    val fecha: String,
+    /** Las fechas que se pueden elegir, de hoy a hoy + `diasAnticipacion` (RN-02). */
+    val fechasPermitidas: List<String>,
+    val canchas: List<CanchaDisponibleDto>,
+)
+
+/** Una cancha activa con sus bloques del día. */
+@Serializable
+data class CanchaDisponibleDto(
+    val id: Long,
+    val nombre: String,
+    val bloques: List<BloqueDisponibleDto>,
+)
+
+/** Un bloque de 30 minutos. El precio llega como texto con dos decimales («10.00»). */
 @Serializable
 data class BloqueDisponibleDto(
-    val canchaId: Long,
-    val fecha: String,
     val inicio: String,
     val fin: String,
     val ocupado: Boolean,
@@ -16,14 +31,12 @@ data class BloqueDisponibleDto(
 )
 
 /**
- * Disponibilidad de las canchas para una fecha, contra el backend (RF-06).
+ * Disponibilidad de las canchas activas para una fecha (RF-06).
  *
- * `canchaId` en `null` para consultar las canchas activas; si se envía, debe existir y estar activa
- * (la inactiva no se ofrece al cliente, RF-04). La fecha va en «AAAA-MM-DD» y solo se acepta desde
- * hoy hasta hoy + `diasAnticipacion` (RN-02); el backend responde 400 con el motivo si no es válida.
+ * Sin `fecha`, el backend consulta hoy. Una fecha fuera de la anticipación responde 400 con el motivo.
  */
 interface DisponibilidadApi {
 
     @GET("disponibilidad")
-    suspend fun disponibilidad(@Query("canchaId") canchaId: Long?, @Query("fecha") fecha: String): List<BloqueDisponibleDto>
+    suspend fun disponibilidad(@Query("fecha") fecha: String?): DisponibilidadDto
 }
