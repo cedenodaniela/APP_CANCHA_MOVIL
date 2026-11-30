@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,7 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.canchapp.movil.R
+import com.canchapp.movil.admin.agenda.AgendaScreen
 import com.canchapp.movil.admin.ajustes.AjustesScreen
 import com.canchapp.movil.admin.canchas.CanchaFormularioScreen
 import com.canchapp.movil.admin.comprobantes.ComprobantesScreen
@@ -36,7 +35,6 @@ import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.ui.componentes.MenuAdministrador
 import com.canchapp.movil.ui.componentes.NavegacionCliente
 import com.canchapp.movil.ui.componentes.SeccionCliente
-import com.canchapp.movil.ui.componentes.PantallaPendiente
 import com.canchapp.movil.ui.componentes.SeccionAdministrador
 
 /**
@@ -256,11 +254,7 @@ fun CanchAppNavHost(
         }
         composable<Destino.Agenda> {
             MenuAdministrador(SeccionAdministrador.AGENDA, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
-                PantallaPendiente(
-                    titulo = stringResource(R.string.titulo_agenda),
-                    requerimiento = "RF-15",
-                    alAbrirMenu = abrirMenu,
-                )
+                AgendaScreen(alAbrirMenu = abrirMenu)
             }
         }
         composable<Destino.Comprobantes> {
