@@ -29,7 +29,15 @@ data class EstadoAgenda(
     val fecha: LocalDate? = null,
     val agenda: AgendaDto? = null,
     val seleccionada: ReservaAgendaDto? = null,
+    /** Se está registrando el pago o la inasistencia de la reserva abierta (RF-10). */
+    val cobrando: Boolean = false,
+    val errorCobro: MensajeError? = null,
+    /** Lo último que se registró, para el aviso de éxito. */
+    val ultimoCobro: Cobro? = null,
 )
+
+/** Lo que el administrador registró de una reserva en efectivo (RF-10). */
+enum class Cobro { PAGO, INASISTENCIA }
 
 /**
  * Pantalla 7 · Agenda del día del administrador (RF-15).
@@ -60,13 +68,33 @@ class AgendaViewModel @Inject constructor(
 
     fun diaSiguiente() = _estado.value.fecha?.let { consultar(it.plusDays(1)) }
 
-    fun abrir(reserva: ReservaAgendaDto) = _estado.update { it.copy(seleccionada = reserva) }
+    fun abrir(reserva: ReservaAgendaDto) = _estado.update { it.copy(seleccionada = reserva, errorCobro = null, ultimoCobro = null) }
 
-    fun cerrar() = _estado.update { it.copy(seleccionada = null) }
+    fun cerrar() = _estado.update { it.copy(seleccionada = null, errorCobro = null) }
+
+    /** El cliente pagó en el complejo (RF-10). La regla de qué se puede cobrar la valida el backend. */
+    fun registrarPago() = cobrar(Cobro.PAGO) { id -> agenda.registrarPago(id) }
+
+    /** El cliente no llegó (RN-08). */
+    fun marcarInasistencia() = cobrar(Cobro.INASISTENCIA) { id -> agenda.marcarInasistencia(id) }
+
+    private fun cobrar(cobro: Cobro, accion: suspend (Long) -> Result<*>) {
+        val reserva = _estado.value.seleccionada ?: return
+        if (_estado.value.cobrando) return
+        _estado.update { it.copy(cobrando = true, errorCobro = null) }
+        viewModelScope.launch {
+            accion(reserva.id)
+                .onSuccess {
+                    _estado.update { it.copy(cobrando = false, seleccionada = null, ultimoCobro = cobro) }
+                    recargar()
+                }
+                .onFailure { falla -> _estado.update { it.copy(cobrando = false, errorCobro = falla.aMensajeError()) } }
+        }
+    }
 
     private fun consultar(fecha: LocalDate?) {
         consulta?.cancel()
-        _estado.update { it.copy(cargando = true, error = null, fecha = fecha ?: it.fecha, seleccionada = null) }
+        _estado.update { it.copy(cargando = true, error = null, fecha = fecha ?: it.fecha, seleccionada = null, errorCobro = null) }
         consulta = viewModelScope.launch {
             agenda.agenda(fecha)
                 .onSuccess { a -> _estado.update { it.copy(cargando = false, agenda = a, fecha = LocalDate.parse(a.fecha)) } }

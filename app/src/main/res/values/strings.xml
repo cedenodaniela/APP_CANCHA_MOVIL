@@ -261,6 +261,20 @@
     <string name="pago_efectivo">Efectivo</string>
     <string name="pago_saldo">Saldo a favor</string>
 
+    <!-- Pago en efectivo (RF-10) -->
+    <string name="titulo_forma_de_pago">Forma de pago</string>
+    <string name="texto_pago_en_complejo">Pagas $%1$s en el complejo antes de tu partido.</string>
+    <string name="texto_reserva_confirmada">¡Listo! Tu reserva está confirmada.</string>
+    <string name="accion_registrar_pago">Registrar pago de $%1$s</string>
+    <string name="accion_no_asistio">No asistió</string>
+    <string name="accion_confirmar">Confirmar</string>
+    <string name="titulo_registrar_pago">¿Registrar el pago?</string>
+    <string name="texto_registrar_pago">Confirma que recibiste $%1$s en efectivo de %2$s. La reserva quedará pagada.</string>
+    <string name="titulo_marcar_inasistencia">¿Marcar inasistencia?</string>
+    <string name="texto_marcar_inasistencia">%1$s quedará con una inasistencia. Según la política del complejo, puede quedar limitado a pagar por transferencia.</string>
+    <string name="texto_pago_registrado">Pago en efectivo registrado.</string>
+    <string name="texto_inasistencia_registrada">Inasistencia registrada.</string>
+
     <!-- Mis reservas (pantalla 5, RF-14) -->
     <string name="titulo_mis_reservas">Mis reservas</string>
     <string name="pestana_proximas">Próximas</string>
