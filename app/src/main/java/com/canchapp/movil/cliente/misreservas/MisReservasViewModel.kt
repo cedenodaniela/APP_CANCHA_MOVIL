@@ -1,0 +1,125 @@
+package com.canchapp.movil.cliente.misreservas
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
+import com.canchapp.movil.cliente.reservar.data.ReservasRepository
+import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.aMensajeError
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** Las dos pestañas de «Mis reservas». */
+enum class PestanaMisReservas { PROXIMAS, HISTORIAL }
+
+/**
+ * Una lista que llega del backend.
+ *
+ * @param cargada ya se pidió al menos una vez (el historial se pide recién al abrir su pestaña)
+ * @param pagina la última página recibida; solo el historial tiene más de una
+ */
+data class ListaReservas(
+    val cargada: Boolean = false,
+    val cargando: Boolean = false,
+    val cargandoMas: Boolean = false,
+    val error: MensajeError? = null,
+    val reservas: List<ReservaDetalleDto> = emptyList(),
+    val pagina: Int = 0,
+    val hayMas: Boolean = false,
+)
+
+/** Estado de la pantalla 5 · Mis reservas (RF-14). */
+data class EstadoMisReservas(
+    val pestana: PestanaMisReservas = PestanaMisReservas.PROXIMAS,
+    val proximas: ListaReservas = ListaReservas(),
+    val historial: ListaReservas = ListaReservas(),
+) {
+    val actual: ListaReservas
+        get() = if (pestana == PestanaMisReservas.PROXIMAS) proximas else historial
+}
+
+/**
+ * Pantalla 5 · Mis reservas (RF-14).
+ *
+ * «Próximas» trae las reservas vigentes; «Historial», las cerradas, por páginas. El backend decide en
+ * qué lista va cada reserva y en qué orden: la app no clasifica estados ni fechas.
+ */
+@HiltViewModel
+class MisReservasViewModel @Inject constructor(
+    private val reservas: ReservasRepository,
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow(EstadoMisReservas())
+    val estado: StateFlow<EstadoMisReservas> = _estado.asStateFlow()
+
+    init {
+        cargarProximas()
+    }
+
+    fun elegir(pestana: PestanaMisReservas) {
+        _estado.update { it.copy(pestana = pestana) }
+        if (pestana == PestanaMisReservas.HISTORIAL && !_estado.value.historial.cargada) cargarHistorial()
+    }
+
+    /** Vuelve a pedir las listas que ya se cargaron (por ejemplo, al volver de pagar una reserva). */
+    fun recargar() {
+        cargarProximas()
+        if (_estado.value.historial.cargada) cargarHistorial()
+    }
+
+    /** Reintenta la pestaña que se está viendo. */
+    fun reintentar() = if (_estado.value.pestana == PestanaMisReservas.PROXIMAS) cargarProximas() else cargarHistorial()
+
+    /** Pide la página siguiente del historial. */
+    fun cargarMas() {
+        val historial = _estado.value.historial
+        if (!historial.hayMas || historial.cargandoMas || historial.cargando) return
+        _estado.update { it.copy(historial = it.historial.copy(cargandoMas = true, error = null)) }
+        viewModelScope.launch {
+            reservas.historial(historial.pagina + 1)
+                .onSuccess { p ->
+                    _estado.update { e ->
+                        e.copy(historial = e.historial.copy(cargandoMas = false, reservas = e.historial.reservas + p.reservas,
+                            pagina = p.pagina, hayMas = p.hayMas))
+                    }
+                }
+                .onFailure { falla ->
+                    _estado.update { it.copy(historial = it.historial.copy(cargandoMas = false, error = falla.aMensajeError())) }
+                }
+        }
+    }
+
+    private fun cargarProximas() {
+        _estado.update { it.copy(proximas = it.proximas.copy(cargando = !it.proximas.cargada, error = null)) }
+        viewModelScope.launch {
+            reservas.proximas()
+                .onSuccess { lista ->
+                    _estado.update { it.copy(proximas = ListaReservas(cargada = true, reservas = lista)) }
+                }
+                .onFailure { falla ->
+                    _estado.update { it.copy(proximas = it.proximas.copy(cargando = false, error = falla.aMensajeError())) }
+                }
+        }
+    }
+
+    /** Siempre desde la primera página: al recargar, el historial vuelve a empezar. */
+    private fun cargarHistorial() {
+        _estado.update { it.copy(historial = it.historial.copy(cargando = !it.historial.cargada, error = null)) }
+        viewModelScope.launch {
+            reservas.historial(0)
+                .onSuccess { p ->
+                    _estado.update {
+                        it.copy(historial = ListaReservas(cargada = true, reservas = p.reservas, pagina = p.pagina, hayMas = p.hayMas))
+                    }
+                }
+                .onFailure { falla ->
+                    _estado.update { it.copy(historial = it.historial.copy(cargando = false, error = falla.aMensajeError())) }
+                }
+        }
+    }
+}

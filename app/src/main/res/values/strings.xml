@@ -243,6 +243,20 @@
     <string name="estado_expirada">Expirada</string>
     <string name="estado_pagada">Pagada</string>
     <string name="estado_rechazada">Rechazada</string>
+    <string name="estado_confirmada">Confirmada</string>
+    <string name="estado_completada">Completada</string>
+    <string name="estado_no_asistio">No asistió</string>
+    <string name="estado_cancelada">Cancelada</string>
+    <string name="estado_desconocido">Sin estado</string>
+
+    <!-- Mis reservas (pantalla 5, RF-14) -->
+    <string name="titulo_mis_reservas">Mis reservas</string>
+    <string name="pestana_proximas">Próximas</string>
+    <string name="pestana_historial">Historial</string>
+    <string name="sin_reservas_proximas">No tienes reservas próximas.</string>
+    <string name="sin_historial">Todavía no tienes reservas en tu historial.</string>
+    <string name="accion_reservar_cancha">Reservar una cancha</string>
+    <string name="accion_ver_mas">Ver más</string>
     <string name="texto_pago_aprobado">Tu pago fue aprobado. ¡Te esperamos en la cancha!</string>
     <string name="texto_comprobante_rechazado">Tu comprobante fue rechazado: %1$s. El horario quedó libre; puedes hacer una nueva reserva.</string>
 

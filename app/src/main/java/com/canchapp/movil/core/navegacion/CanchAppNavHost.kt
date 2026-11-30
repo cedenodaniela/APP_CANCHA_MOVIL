@@ -28,11 +28,14 @@ import com.canchapp.movil.auth.login.LoginScreen
 import com.canchapp.movil.auth.recuperacion.RecuperarScreen
 import com.canchapp.movil.auth.recuperacion.RestablecerScreen
 import com.canchapp.movil.auth.registro.RegistroScreen
+import com.canchapp.movil.cliente.misreservas.MisReservasScreen
 import com.canchapp.movil.cliente.pago.PagoScreen
 import com.canchapp.movil.cliente.reservar.ConfirmarReservaScreen
 import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.ui.componentes.MenuAdministrador
+import com.canchapp.movil.ui.componentes.NavegacionCliente
+import com.canchapp.movil.ui.componentes.SeccionCliente
 import com.canchapp.movil.ui.componentes.PantallaPendiente
 import com.canchapp.movil.ui.componentes.SeccionAdministrador
 
@@ -55,7 +58,8 @@ import com.canchapp.movil.ui.componentes.SeccionAdministrador
  */
 /** Clave con la que el registro le pasa al login el correo de la cuenta creada. */
 private const val CLAVE_CORREO_REGISTRADO = "correo_registrado"
-private const val CLAVE_RECARGAR_DISPONIBILIDAD = "recargar_disponibilidad"
+/** Marca que la pantalla anterior debe volver a consultar el backend (disponibilidad o mis reservas). */
+private const val CLAVE_RECARGAR = "recargar"
 
 @Composable
 fun CanchAppNavHost(
@@ -91,6 +95,20 @@ fun CanchAppNavHost(
     }
 
     val nombre = (estado as? EstadoSesion.Activa)?.sesion?.usuario?.nombre.orEmpty()
+
+    /**
+     * Cambia de sección desde la barra inferior del cliente. «Reservar» es la base: «Mis reservas» se
+     * abre encima y «atrás» vuelve a Reservar.
+     */
+    fun irACliente(seccion: SeccionCliente) {
+        when (seccion) {
+            SeccionCliente.RESERVAR -> navController.popBackStack<Destino.Reservar>(inclusive = false)
+            SeccionCliente.MIS_RESERVAS -> navController.navigate(Destino.MisReservas) {
+                popUpTo<Destino.Reservar>()
+                launchSingleTop = true
+            }
+        }
+    }
 
     /**
      * Cambia de sección desde el menú del administrador. La Agenda es la base: las otras secciones
@@ -177,17 +195,32 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.Reservar> { entrada ->
-            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR_DISPONIBILIDAD, false)
+            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
                 .collectAsStateWithLifecycle()
-            DisponibilidadScreen(
-                alSalir = viewModel::cerrarSesion,
-                alPagar = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
-                alContinuar = { canchaId, fecha, bloques ->
-                    navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
-                },
-                recargar = recargar,
-                alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR_DISPONIBILIDAD] = false },
-            )
+            NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente) {
+                DisponibilidadScreen(
+                    alSalir = viewModel::cerrarSesion,
+                    alPagar = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
+                    alContinuar = { canchaId, fecha, bloques ->
+                        navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
+                    },
+                    recargar = recargar,
+                    alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR] = false },
+                )
+            }
+        }
+        composable<Destino.MisReservas> { entrada ->
+            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
+                .collectAsStateWithLifecycle()
+            NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente) {
+                MisReservasScreen(
+                    alAbrir = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
+                    alIrAReservar = { irACliente(SeccionCliente.RESERVAR) },
+                    alSalir = viewModel::cerrarSesion,
+                    recargar = recargar,
+                    alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR] = false },
+                )
+            }
         }
         composable<Destino.ConfirmarReserva> { entrada ->
             val destino = entrada.toRoute<Destino.ConfirmarReserva>()
@@ -197,7 +230,7 @@ fun CanchAppNavHost(
                 bloques = destino.bloques,
                 alVolver = { navController.popBackStack() },
                 alElegirOtroHorario = {
-                    navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR_DISPONIBILIDAD, true)
+                    navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR, true)
                     navController.popBackStack()
                 },
                 alPagar = { id ->
@@ -210,15 +243,15 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.Pago> { entrada ->
-            val volverAReservar: () -> Unit = {
-                // Al volver, la disponibilidad y la reserva en curso se consultan de nuevo.
-                navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR_DISPONIBILIDAD, true)
+            val volver: () -> Unit = {
+                // Al volver, la pantalla de origen (Reservar o Mis reservas) se consulta de nuevo.
+                navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR, true)
                 navController.popBackStack()
             }
             PagoScreen(
                 reservaId = entrada.toRoute<Destino.Pago>().reservaId,
-                alVolver = volverAReservar,
-                alTerminar = volverAReservar,
+                alVolver = volver,
+                alTerminar = volver,
             )
         }
         composable<Destino.Agenda> {
