@@ -354,7 +354,7 @@ private fun DetalleReserva(r: ReservaAgendaDto, estadoAgenda: EstadoAgenda, acci
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .testTag(EtiquetasAgenda.REGISTRAR_PAGO),
-                    ) { Text(stringResource(R.string.accion_registrar_pago, r.total)) }
+                    ) { Text(stringResource(R.string.accion_registrar_pago, r.montoAPagar ?: r.total)) }
                     OutlinedButton(
                         onClick = { confirmando = Cobro.INASISTENCIA },
                         enabled = !estadoAgenda.cobrando,
@@ -379,7 +379,7 @@ private fun DetalleReserva(r: ReservaAgendaDto, estadoAgenda: EstadoAgenda, acci
             text = {
                 Text(
                     if (cobro == Cobro.PAGO) {
-                        stringResource(R.string.texto_registrar_pago, r.total, r.cliente)
+                        stringResource(R.string.texto_registrar_pago, r.montoAPagar ?: r.total, r.cliente)
                     } else {
                         stringResource(R.string.texto_marcar_inasistencia, r.cliente)
                     },

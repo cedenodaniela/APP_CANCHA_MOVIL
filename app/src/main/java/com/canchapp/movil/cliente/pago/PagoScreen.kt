@@ -203,7 +203,7 @@ fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
 @Composable
 private fun Pendiente(reserva: ReservaDetalleDto, estado: EstadoPago, acciones: AccionesPago) {
     reserva.venceComprobanteEn?.let { Contador(it, acciones.alRecargar) }
-    DatosTransferencia(reserva.datosBancarios, reserva.total)
+    DatosTransferencia(reserva.datosBancarios, reserva.montoAPagar ?: reserva.total, reserva.saldoAplicado)
     Text(
         "${reserva.cancha} · ${reserva.inicio} – ${reserva.fin}",
         style = MaterialTheme.typography.bodyMedium,
@@ -315,7 +315,7 @@ private fun Contador(venceEn: String, alTerminar: () -> Unit) {
 }
 
 @Composable
-private fun DatosTransferencia(datos: DatosBancariosDto, total: String) {
+private fun DatosTransferencia(datos: DatosBancariosDto, total: String, saldoAplicado: String = "0.00") {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.titulo_datos_transferencia), style = MaterialTheme.typography.titleMedium)
@@ -327,6 +327,9 @@ private fun DatosTransferencia(datos: DatosBancariosDto, total: String) {
             Fila(R.string.campo_numero_cuenta, datos.numeroCuenta)
             Fila(R.string.campo_titular, datos.titular)
             HorizontalDivider()
+            if ((saldoAplicado.toBigDecimalOrNull()?.signum() ?: 0) > 0) {
+                Fila(R.string.etiqueta_saldo_aplicado, "−$$saldoAplicado")
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.etiqueta_monto), style = MaterialTheme.typography.titleMedium)
                 Text("$$total", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
@@ -446,7 +449,7 @@ private fun Confirmada(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
         color = Verde,
     )
     Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin}", style = MaterialTheme.typography.bodyLarge)
-    Text(stringResource(R.string.texto_pago_en_complejo, reserva.total), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.texto_pago_en_complejo, reserva.montoAPagar ?: reserva.total), style = MaterialTheme.typography.bodyLarge)
     BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)
 }
 

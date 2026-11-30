@@ -32,7 +32,17 @@ data class EstadoConfirmacion(
     val creada: ReservaDto? = null,
     /** El método elegido: transferencia hasta que la persona elija otro disponible (RF-10). */
     val metodo: String = MetodosPago.TRANSFERENCIA,
+    /** La persona eligió usar su saldo a favor (RF-11). */
+    val usarSaldo: Boolean = false,
 ) {
+    /** Hay saldo para aplicar en esta reserva: el backend lo dice en la cotización. */
+    val haySaldo: Boolean
+        get() = (cotizacion?.saldoAplicable?.toBigDecimalOrNull()?.signum() ?: 0) > 0
+
+    /** Con el saldo elegido no queda nada por pagar: la reserva nacerá pagada (lo calcula el backend). */
+    val saldoCubreTodo: Boolean
+        get() = usarSaldo && cotizacion?.montoConSaldo?.toBigDecimalOrNull()?.signum() == 0
+
     /** El horario ya no se puede reservar: lo que queda es volver y elegir otro. */
     val horarioPerdido: Boolean
         get() = listOf(error, errorReserva).any { (it as? MensajeError.DelServidor)?.codigo == CODIGO_HORARIO_OCUPADO }
@@ -71,6 +81,11 @@ class ConfirmarReservaViewModel @Inject constructor(
         }
     }
 
+    /** Activa o desactiva el uso del saldo a favor (RF-11). */
+    fun alternarSaldo() {
+        if (_estado.value.haySaldo && !_estado.value.reservando) _estado.update { it.copy(usarSaldo = !it.usarSaldo) }
+    }
+
     /** Elige el método de pago. Uno que el backend marcó como no disponible no se puede elegir. */
     fun elegirMetodo(metodo: String) {
         val opcion = _estado.value.cotizacion?.metodosPago?.firstOrNull { it.metodo == metodo } ?: return
@@ -78,7 +93,8 @@ class ConfirmarReservaViewModel @Inject constructor(
     }
 
     fun reservar() {
-        val pedido = solicitud?.copy(metodoPago = _estado.value.metodo) ?: return
+        val pedido = solicitud?.copy(metodoPago = _estado.value.metodo, usarSaldo = true.takeIf { _estado.value.usarSaldo })
+            ?: return
         if (_estado.value.reservando || _estado.value.creada != null) return
         _estado.update { it.copy(reservando = true, errorReserva = null) }
         viewModelScope.launch {

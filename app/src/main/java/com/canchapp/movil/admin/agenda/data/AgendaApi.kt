@@ -40,6 +40,8 @@ data class ReservaAgendaDto(
     val total: String,
     val cliente: String,
     val telefono: String? = null,
+    /** Lo que falta cobrar: el total menos el saldo a favor que usó el cliente (RF-11). */
+    val montoAPagar: String? = null,
 )
 
 @Serializable

@@ -293,6 +293,13 @@
     <string name="movimiento_uso">Usado en una reserva</string>
     <string name="movimiento_devolucion">Saldo devuelto</string>
 
+    <!-- Usar el saldo a favor (RF-11) -->
+    <string name="texto_usar_saldo">Usar mi saldo a favor ($%1$s)</string>
+    <string name="texto_saldo_aplicado">Saldo aplicado −$%1$s · A pagar $%2$s</string>
+    <string name="texto_saldo_cubre_todo">Tu saldo a favor cubre todo: la reserva quedará pagada.</string>
+    <string name="texto_pagada_con_saldo">¡Listo! Pagaste la reserva con tu saldo a favor.</string>
+    <string name="etiqueta_saldo_aplicado">Saldo aplicado</string>
+
     <!-- Mis reservas (pantalla 5, RF-14) -->
     <string name="titulo_mis_reservas">Mis reservas</string>
     <string name="pestana_proximas">Próximas</string>
