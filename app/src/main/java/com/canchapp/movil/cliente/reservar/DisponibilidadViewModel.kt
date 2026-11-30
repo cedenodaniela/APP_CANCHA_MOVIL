@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.DisponibilidadRepository
+import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
+import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +28,8 @@ data class EstadoDisponibilidad(
     val canchaId: Long? = null,
     /** Inicio («18:00») de los bloques que la persona marcó. RF-07 los enviará al reservar. */
     val seleccionados: Set<String> = emptySet(),
+    /** Reservas del cliente que esperan su comprobante, para volver a pagarlas (RF-08). */
+    val enCurso: List<ReservaDetalleDto> = emptyList(),
 ) {
     /** La cancha que se está viendo: la elegida o, si ya no está, la primera. */
     val cancha: CanchaDisponibleDto?
@@ -41,6 +45,7 @@ data class EstadoDisponibilidad(
 @HiltViewModel
 class DisponibilidadViewModel @Inject constructor(
     private val disponibilidad: DisponibilidadRepository,
+    private val reservas: ReservasRepository,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoDisponibilidad())
@@ -51,10 +56,24 @@ class DisponibilidadViewModel @Inject constructor(
 
     init {
         consultar(null)
+        cargarEnCurso()
     }
 
-    /** Vuelve a consultar la fecha que se está viendo (o hoy, si aún no hay ninguna). */
-    fun reintentar() = consultar(_estado.value.fecha)
+    /** Vuelve a consultar la fecha que se está viendo (o hoy, si aún no hay ninguna) y las reservas en curso. */
+    fun reintentar() {
+        consultar(_estado.value.fecha)
+        cargarEnCurso()
+    }
+
+    /**
+     * Las reservas que esperan comprobante. Es un aviso de apoyo: si falla, la disponibilidad se
+     * sigue mostrando y el aviso simplemente no aparece.
+     */
+    private fun cargarEnCurso() {
+        viewModelScope.launch {
+            reservas.enCurso().onSuccess { lista -> _estado.update { it.copy(enCurso = lista) } }
+        }
+    }
 
     fun cambiarFecha(fecha: LocalDate) {
         if (fecha == _estado.value.fecha && _estado.value.error == null) return

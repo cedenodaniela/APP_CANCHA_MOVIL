@@ -227,6 +227,25 @@
     <string name="texto_reserva_creada">¡Listo! Tu horario quedó apartado.</string>
     <string name="estado_pendiente_comprobante">Pendiente de comprobante</string>
     <string name="texto_vence_comprobante">Sube el comprobante de la transferencia antes de las %1$s.</string>
+    <string name="accion_pagar_transferencia">Pagar por transferencia</string>
+
+    <!-- Pago por transferencia (pantalla 4, RF-08) -->
+    <string name="titulo_pago">Pago por transferencia</string>
+    <string name="titulo_datos_transferencia">Transfiere a esta cuenta</string>
+    <string name="etiqueta_monto">Monto</string>
+    <string name="seccion_comprobante">Comprobante</string>
+    <string name="ayuda_comprobante">Toma una foto o elige la captura de tu transferencia. Debe verse el monto y la fecha.</string>
+    <string name="descripcion_comprobante">Foto del comprobante elegido</string>
+    <string name="accion_enviar_comprobante">Enviar comprobante</string>
+    <string name="texto_comprobante_recibido">Recibimos tu comprobante. El administrador lo revisará y te avisará.</string>
+    <string name="estado_en_verificacion">En verificación</string>
+    <string name="texto_reserva_expirada">El tiempo para subir el comprobante terminó y el horario se liberó.</string>
+    <string name="estado_expirada">Expirada</string>
+
+    <!-- Reserva en curso en la pantalla Reservar (RF-08) -->
+    <string name="titulo_reserva_en_curso">Tienes una reserva pendiente</string>
+    <string name="accion_subir_comprobante">Subir comprobante</string>
+    <string name="detalle_reserva_en_curso">%1$s · %2$s – %3$s · $%4$s</string>
 
     <!-- Menú del administrador y cierre de sesión (mejora de navegación) -->
     <string name="menu_abrir">Abrir menú</string>

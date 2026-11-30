@@ -30,6 +30,10 @@ sealed interface Destino {
     @Serializable
     data class ConfirmarReserva(val canchaId: Long, val fecha: String, val bloques: List<String>) : Destino
 
+    /** Pantalla 4: pagar por transferencia una reserva del cliente (RF-08). */
+    @Serializable
+    data class Pago(val reservaId: Long) : Destino
+
     /** Pantalla 10 · Ajustes del complejo, solo del administrador (RF-03). */
     @Serializable
     data object Ajustes : Destino

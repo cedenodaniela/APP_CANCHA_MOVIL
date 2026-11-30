@@ -1,10 +1,5 @@
 package com.canchapp.movil.admin.canchas
 
-import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,12 +31,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,15 +41,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.canchapp.movil.R
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.rememberSelectorFoto
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.CanchAppTheme
-import java.io.File
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasFormularioCancha {
@@ -84,20 +74,11 @@ fun CanchaFormularioScreen(
     viewModel: CanchaFormularioViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val contexto = LocalContext.current
 
     LaunchedEffect(id) { viewModel.iniciar(id) }
     LaunchedEffect(estado.guardada) { if (estado.guardada) alGuardada() }
 
-    // Galería: el Photo Picker del sistema no pide permisos.
-    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(viewModel::elegirFoto)
-    }
-    // Cámara: guarda en un archivo de la app; no hace falta el permiso CAMERA.
-    var fotoCamara by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { tomada ->
-        if (tomada) fotoCamara?.let(viewModel::elegirFoto)
-    }
+    val selectorFoto = rememberSelectorFoto("cancha", viewModel::elegirFoto)
 
     CanchaFormularioContenido(
         estado = estado,
@@ -108,24 +89,11 @@ fun CanchaFormularioScreen(
             alCambiarTipoCesped = viewModel::alCambiarTipoCesped,
             alCambiarAncho = viewModel::alCambiarAncho,
             alCambiarLargo = viewModel::alCambiarLargo,
-            alTomarFoto = {
-                val destino = archivoParaFoto(contexto)
-                fotoCamara = destino
-                camara.launch(destino)
-            },
-            alElegirGaleria = {
-                galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
+            alTomarFoto = selectorFoto.tomarFoto,
+            alElegirGaleria = selectorFoto.elegirDeGaleria,
             alGuardar = viewModel::guardar,
         ),
     )
-}
-
-/** Archivo temporal para la cámara, en la carpeta que comparte el FileProvider (`res/xml/rutas_archivos.xml`). */
-private fun archivoParaFoto(contexto: Context): Uri {
-    val carpeta = File(contexto.cacheDir, "fotos").apply { mkdirs() }
-    val archivo = File(carpeta, "cancha_${System.currentTimeMillis()}.jpg")
-    return FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo)
 }
 
 /** Lo que la persona puede hacer en el formulario de la cancha. */

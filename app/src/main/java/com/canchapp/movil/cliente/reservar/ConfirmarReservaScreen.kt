@@ -60,7 +60,7 @@ object EtiquetasConfirmacion {
     const val RESERVAR = "confirmar_reservar"
     const val OTRO_HORARIO = "confirmar_otro_horario"
     const val REINTENTAR = "confirmar_reintentar"
-    const val LISTO = "confirmar_listo"
+    const val PAGAR = "confirmar_pagar"
 }
 
 /** Lo que la persona puede hacer al confirmar. */
@@ -70,6 +70,8 @@ data class AccionesConfirmacion(
     val alReintentar: () -> Unit = {},
     /** Vuelve a la disponibilidad y la recarga: el horario cambió o la reserva ya se creó. */
     val alElegirOtroHorario: () -> Unit = {},
+    /** Lleva a la pantalla 4 para pagar la reserva recién creada (RF-08). */
+    val alPagar: (reservaId: Long) -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -91,6 +93,7 @@ fun ConfirmarReservaScreen(
     bloques: List<String>,
     alVolver: () -> Unit,
     alElegirOtroHorario: () -> Unit,
+    alPagar: (reservaId: Long) -> Unit,
     viewModel: ConfirmarReservaViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(Unit) { viewModel.iniciar(canchaId, fecha, bloques) }
@@ -102,6 +105,7 @@ fun ConfirmarReservaScreen(
             alReservar = viewModel::reservar,
             alReintentar = viewModel::cotizar,
             alElegirOtroHorario = alElegirOtroHorario,
+            alPagar = alPagar,
         ),
     )
 }
@@ -118,7 +122,7 @@ fun ConfirmarReservaContenido(estado: EstadoConfirmacion, acciones: AccionesConf
                     Text(stringResource(if (creada != null) R.string.titulo_reserva_creada else R.string.titulo_confirmar_reserva))
                 },
                 navigationIcon = {
-                    // Con la reserva creada no se vuelve a la confirmación: se termina con «Listo».
+                    // Con la reserva creada no se vuelve a la confirmación: se sigue al pago.
                     if (creada == null) {
                         IconButton(onClick = acciones.alVolver) {
                             Icon(painterResource(R.drawable.ic_atras), contentDescription = stringResource(R.string.accion_volver))
@@ -149,7 +153,7 @@ fun ConfirmarReservaContenido(estado: EstadoConfirmacion, acciones: AccionesConf
             ) {
                 val cotizacion = estado.cotizacion
                 when {
-                    creada != null -> ReservaCreada(creada, acciones.alElegirOtroHorario)
+                    creada != null -> ReservaCreada(creada) { acciones.alPagar(creada.id) }
                     estado.cargando -> Cargando()
                     cotizacion == null -> SinCotizacion(estado, acciones)
                     else -> Confirmacion(cotizacion, estado, acciones)
@@ -215,7 +219,7 @@ private fun SinCotizacion(estado: EstadoConfirmacion, acciones: AccionesConfirma
 }
 
 @Composable
-private fun ReservaCreada(reserva: ReservaDto, alTerminar: () -> Unit) {
+private fun ReservaCreada(reserva: ReservaDto, alPagar: () -> Unit) {
     Aviso(stringResource(R.string.texto_reserva_creada), tipo = TipoAviso.EXITO)
     Detalle(cancha = reserva.cancha, fecha = reserva.fecha, inicio = reserva.inicio, fin = reserva.fin, total = reserva.total)
     // El estado va con texto y con su color (pendiente = naranja).
@@ -232,12 +236,12 @@ private fun ReservaCreada(reserva: ReservaDto, alTerminar: () -> Unit) {
         }
     }
     Button(
-        onClick = alTerminar,
+        onClick = alPagar,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .testTag(EtiquetasConfirmacion.LISTO),
-    ) { Text(stringResource(R.string.accion_listo)) }
+            .testTag(EtiquetasConfirmacion.PAGAR),
+    ) { Text(stringResource(R.string.accion_pagar_transferencia)) }
 }
 
 @Composable

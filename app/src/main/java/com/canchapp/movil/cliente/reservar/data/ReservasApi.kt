@@ -6,10 +6,18 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Retrofit
 import retrofit2.create
 import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Part
+import retrofit2.http.Path
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -49,7 +57,47 @@ data class ReservaDto(
     val venceComprobanteEn: String? = null,
 )
 
-/** Reservas del cliente contra el backend (RF-07). */
+/** Cuenta del complejo a la que se transfiere (RF-03). `tipoCuenta` es `AHORROS` o `CORRIENTE`. */
+@Serializable
+data class DatosBancariosDto(
+    val banco: String,
+    val tipoCuenta: String,
+    val numeroCuenta: String,
+    val titular: String,
+)
+
+/**
+ * Una reserva con lo necesario para pagarla (RF-08). `venceComprobanteEn` es el límite para subir el
+ * comprobante: el contador de la pantalla sale de ahí.
+ */
+@Serializable
+data class ReservaDetalleDto(
+    val id: Long,
+    val canchaId: Long,
+    val cancha: String,
+    val fecha: String,
+    val inicio: String,
+    val fin: String,
+    val estado: String,
+    val metodoPago: String,
+    val total: String,
+    val venceComprobanteEn: String? = null,
+    val motivoRechazo: String? = null,
+    val datosBancarios: DatosBancariosDto,
+)
+
+/** Respuesta de subir el comprobante: la reserva queda `EN_VERIFICACION`. */
+@Serializable
+data class ComprobanteSubidoDto(val reservaId: Long, val estado: String)
+
+/** Estados de la reserva que la app muestra (los decide el backend). */
+object EstadosReserva {
+    const val PENDIENTE_COMPROBANTE = "PENDIENTE_COMPROBANTE"
+    const val EN_VERIFICACION = "EN_VERIFICACION"
+    const val EXPIRADA = "EXPIRADA"
+}
+
+/** Reservas del cliente contra el backend (RF-07, RF-08). */
 interface ReservasApi {
 
     @POST("reservas/cotizacion")
@@ -57,10 +105,21 @@ interface ReservasApi {
 
     @POST("reservas")
     suspend fun reservar(@Body solicitud: SolicitudReservaDto): ReservaDto
+
+    @GET("reservas/{id}")
+    suspend fun detalle(@Path("id") id: Long): ReservaDetalleDto
+
+    @GET("reservas/en-curso")
+    suspend fun enCurso(): List<ReservaDetalleDto>
+
+    /** El comprobante va en la parte `comprobante`, en JPG o PNG de hasta 5 MB; el backend lo guarda como WebP. */
+    @Multipart
+    @PUT("reservas/{id}/comprobante")
+    suspend fun subirComprobante(@Path("id") id: Long, @Part comprobante: MultipartBody.Part): ComprobanteSubidoDto
 }
 
 /**
- * Reservas del cliente (RF-07).
+ * Reservas del cliente (RF-07, RF-08).
  *
  * No repite reglas: si los bloques no son consecutivos o alguien más tomó el horario, el backend lo
  * dice con su mensaje (400 o 409 `HORARIO_OCUPADO`) y la pantalla lo muestra.
@@ -74,6 +133,18 @@ class ReservasRepository @Inject constructor(
 
     suspend fun reservar(solicitud: SolicitudReservaDto): Result<ReservaDto> = intentar { api.reservar(solicitud) }
 
+    /** La reserva con los datos bancarios. Si su plazo pasó, el backend ya la devuelve `EXPIRADA`. */
+    suspend fun detalle(id: Long): Result<ReservaDetalleDto> = intentar { api.detalle(id) }
+
+    /** Las reservas que esperan su comprobante, para volver a pagarlas (RF-08). */
+    suspend fun enCurso(): Result<List<ReservaDetalleDto>> = intentar { api.enCurso() }
+
+    /** @param jpg la foto ya preparada por [com.canchapp.movil.core.imagenes.PreparadorFoto] */
+    suspend fun subirComprobante(id: Long, jpg: ByteArray): Result<ComprobanteSubidoDto> = intentar {
+        val parte = MultipartBody.Part.createFormData("comprobante", "comprobante.jpg", jpg.toRequestBody(JPEG))
+        api.subirComprobante(id, parte)
+    }
+
     private inline fun <T> intentar(bloque: () -> T): Result<T> =
         try {
             Result.success(bloque())
@@ -82,6 +153,10 @@ class ReservasRepository @Inject constructor(
         } catch (error: Exception) {
             Result.failure(error)
         }
+
+    private companion object {
+        val JPEG = "image/jpeg".toMediaType()
+    }
 }
 
 @Module

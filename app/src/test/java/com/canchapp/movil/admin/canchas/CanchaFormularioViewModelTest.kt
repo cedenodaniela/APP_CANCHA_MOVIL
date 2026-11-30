@@ -3,7 +3,7 @@ package com.canchapp.movil.admin.canchas
 import android.net.Uri
 import com.canchapp.movil.admin.canchas.data.CanchaDto
 import com.canchapp.movil.admin.canchas.data.CanchasRepository
-import com.canchapp.movil.admin.canchas.data.PreparadorFoto
+import com.canchapp.movil.core.imagenes.PreparadorFoto
 import com.canchapp.movil.admin.canchas.data.SolicitudCancha
 import com.canchapp.movil.core.red.MensajeError
 import io.mockk.coEvery

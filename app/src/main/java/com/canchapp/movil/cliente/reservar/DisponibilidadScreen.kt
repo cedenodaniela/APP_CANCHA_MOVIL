@@ -52,16 +52,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.canchapp.movil.R
 import com.canchapp.movil.cliente.reservar.data.BloqueDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
+import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.Borde
+import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Superficie
 import com.canchapp.movil.ui.theme.TextoSuave
 import com.canchapp.movil.ui.theme.Verde
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -70,6 +74,7 @@ object EtiquetasDisponibilidad {
     const val REINTENTAR = "disponibilidad_reintentar"
     const val SALIR = "disponibilidad_salir"
     const val CONTINUAR = "disponibilidad_continuar"
+    const val PAGAR_EN_CURSO = "disponibilidad_pagar_en_curso"
     fun fecha(fecha: LocalDate) = "disponibilidad_fecha_$fecha"
     fun cancha(id: Long) = "disponibilidad_cancha_$id"
     fun bloque(inicio: String) = "disponibilidad_bloque_$inicio"
@@ -83,6 +88,7 @@ data class AccionesDisponibilidad(
     val alTocarBloque: (String) -> Unit = {},
     val alReintentar: () -> Unit = {},
     val alContinuar: () -> Unit = {},
+    val alPagar: (reservaId: Long) -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -92,6 +98,9 @@ private val FORMATO_FECHA = DateTimeFormatter.ofPattern("EEE dd/MM", LOCALE_EC)
 
 /** Bloques por fila de la grilla: tres caben con holgura en un celular de 360 dp. */
 private const val COLUMNAS = 3
+
+private val ZONA_COMPLEJO: ZoneId = ZoneId.of("America/Guayaquil")
+private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Pantalla 2 · Disponibilidad (RF-06).
@@ -103,6 +112,7 @@ private const val COLUMNAS = 3
 fun DisponibilidadScreen(
     alSalir: () -> Unit,
     alContinuar: (canchaId: Long, fecha: String, bloques: List<String>) -> Unit,
+    alPagar: (reservaId: Long) -> Unit,
     recargar: Boolean = false,
     alRecargar: () -> Unit = {},
     viewModel: DisponibilidadViewModel = hiltViewModel(),
@@ -123,6 +133,7 @@ fun DisponibilidadScreen(
             alCambiarCancha = viewModel::cambiarCancha,
             alTocarBloque = viewModel::alternarBloque,
             alReintentar = viewModel::reintentar,
+            alPagar = alPagar,
             alContinuar = {
                 val cancha = estado.cancha
                 val fecha = estado.fecha
@@ -222,6 +233,8 @@ private fun Disponible(estado: EstadoDisponibilidad, acciones: AccionesDisponibi
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        estado.enCurso.forEach { reserva -> ReservaEnCurso(reserva) { acciones.alPagar(reserva.id) } }
+
         Titulo(R.string.selector_fecha)
         FilaDeChips {
             estado.fechasPermitidas.forEachIndexed { i, fecha ->
@@ -264,6 +277,40 @@ private fun Disponible(estado: EstadoDisponibilidad, acciones: AccionesDisponibi
                 }
                 Grilla(cancha.bloques, estado.seleccionados, acciones.alTocarBloque)
             }
+        }
+    }
+}
+
+/** Aviso de una reserva que espera su comprobante, con el estado en texto y en color (naranja = pendiente). */
+@Composable
+private fun ReservaEnCurso(reserva: ReservaDetalleDto, alPagar: () -> Unit) {
+    val hora = reserva.venceComprobanteEn
+        ?.let { runCatching { Instant.parse(it).atZone(ZONA_COMPLEJO).format(FORMATO_HORA) }.getOrNull() }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Superficie,
+        border = BorderStroke(2.dp, Naranja),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.titulo_reserva_en_curso),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Naranja,
+            )
+            Text(
+                stringResource(R.string.detalle_reserva_en_curso, reserva.cancha, reserva.inicio, reserva.fin, reserva.total),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            hora?.let { Text(stringResource(R.string.texto_vence_comprobante, it), style = MaterialTheme.typography.bodyMedium) }
+            Button(
+                onClick = alPagar,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(EtiquetasDisponibilidad.PAGAR_EN_CURSO),
+            ) { Text(stringResource(R.string.accion_subir_comprobante)) }
         }
     }
 }

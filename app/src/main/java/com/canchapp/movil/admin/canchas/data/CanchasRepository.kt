@@ -37,7 +37,7 @@ class CanchasRepository @Inject constructor(
     suspend fun cambiarEstado(id: Long, activa: Boolean, confirmar: Boolean): Result<CanchaDto> =
         intentar { api.cambiarEstado(id, SolicitudEstado(activa, confirmar)) }
 
-    /** @param jpg la foto ya preparada por [PreparadorFoto] */
+    /** @param jpg la foto ya preparada por [com.canchapp.movil.core.imagenes.PreparadorFoto] */
     suspend fun subirFoto(id: Long, jpg: ByteArray): Result<CanchaDto> = intentar {
         val parte = MultipartBody.Part.createFormData("foto", "cancha.jpg", jpg.toRequestBody(JPEG))
         api.subirFoto(id, parte)
