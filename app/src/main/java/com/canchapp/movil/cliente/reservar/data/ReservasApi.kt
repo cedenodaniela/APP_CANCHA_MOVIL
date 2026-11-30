@@ -30,6 +30,8 @@ data class SolicitudReservaDto(
     val bloques: List<String>,
     /** `TRANSFERENCIA` o `EFECTIVO` (RF-10); sin él, el backend usa transferencia. */
     val metodoPago: String? = null,
+    /** Usar el saldo a favor (RF-11); sin él, no se usa. */
+    val usarSaldo: Boolean? = null,
 )
 
 /** Un método de pago y si el cliente puede usarlo ahora; si no, `motivo` explica por qué (RN-07, RN-08). */
@@ -44,6 +46,7 @@ data class OpcionPagoDto(
 object MetodosPago {
     const val TRANSFERENCIA = "TRANSFERENCIA"
     const val EFECTIVO = "EFECTIVO"
+    const val SALDO_FAVOR = "SALDO_FAVOR"
 }
 
 /** Respuesta de `POST /reservas/cotizacion`: el total y el plazo los calcula el backend. */
@@ -58,6 +61,10 @@ data class CotizacionDto(
     val minutosParaComprobante: Int,
     /** Los métodos que el backend ofrece a este cliente, con su disponibilidad (RF-10). */
     val metodosPago: List<OpcionPagoDto> = emptyList(),
+    /** El saldo a favor del cliente, cuánto se aplicaría y lo que quedaría por pagar (RF-11). */
+    val saldoDisponible: String = "0.00",
+    val saldoAplicable: String = "0.00",
+    val montoConSaldo: String? = null,
 )
 
 /** La reserva creada. `venceComprobanteEn` es un instante ISO-8601 («2026-11-28T15:15:00Z»). */
@@ -73,6 +80,9 @@ data class ReservaDto(
     val metodoPago: String,
     val total: String,
     val venceComprobanteEn: String? = null,
+    /** Lo pagado con saldo a favor y lo que falta pagar (RF-11). */
+    val saldoAplicado: String = "0.00",
+    val montoAPagar: String? = null,
 )
 
 /** Cuenta del complejo a la que se transfiere (RF-03). `tipoCuenta` es `AHORROS` o `CORRIENTE`. */
@@ -106,6 +116,9 @@ data class ReservaDetalleDto(
     val cancelable: Boolean = false,
     val cancelableHasta: String? = null,
     val saldoAlCancelar: String? = null,
+    /** Lo pagado con saldo a favor y lo que falta pagar (RF-11). */
+    val saldoAplicado: String = "0.00",
+    val montoAPagar: String? = null,
 )
 
 /** Resultado de cancelar (RF-12): lo que pasó a saldo y el saldo que quedó. */

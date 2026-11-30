@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -72,6 +74,7 @@ object EtiquetasConfirmacion {
     const val PAGAR = "confirmar_pagar"
     const val LISTO = "confirmar_listo"
     fun metodo(metodo: String) = "confirmar_metodo_$metodo"
+    const val USAR_SALDO = "confirmar_usar_saldo"
 }
 
 /** Lo que la persona puede hacer al confirmar. */
@@ -84,6 +87,7 @@ data class AccionesConfirmacion(
     /** Lleva a la pantalla 4 para pagar la reserva recién creada (RF-08). */
     val alPagar: (reservaId: Long) -> Unit = {},
     val alElegirMetodo: (String) -> Unit = {},
+    val alAlternarSaldo: () -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -119,6 +123,7 @@ fun ConfirmarReservaScreen(
             alElegirOtroHorario = alElegirOtroHorario,
             alPagar = alPagar,
             alElegirMetodo = viewModel::elegirMetodo,
+            alAlternarSaldo = viewModel::alternarSaldo,
         ),
     )
 }
@@ -166,6 +171,8 @@ fun ConfirmarReservaContenido(estado: EstadoConfirmacion, acciones: AccionesConf
             ) {
                 val cotizacion = estado.cotizacion
                 when {
+                    creada != null && creada.estado == EstadosReserva.PAGADA ->
+                        ReservaPagadaConSaldo(creada, acciones.alElegirOtroHorario)
                     creada != null && creada.estado == EstadosReserva.CONFIRMADA ->
                         ReservaConfirmada(creada, acciones.alElegirOtroHorario)
                     creada != null -> ReservaCreada(creada) { acciones.alPagar(creada.id) }
@@ -186,14 +193,18 @@ private fun Confirmacion(cotizacion: CotizacionDto, estado: EstadoConfirmacion, 
         inicio = cotizacion.inicio,
         fin = cotizacion.fin,
         total = cotizacion.total,
-        metodo = estado.metodo,
+        metodo = if (estado.saldoCubreTodo) MetodosPago.SALDO_FAVOR else estado.metodo,
     )
-    if (cotizacion.metodosPago.isNotEmpty()) {
+    if (estado.haySaldo) UsarSaldo(cotizacion, estado, acciones.alAlternarSaldo)
+    if (cotizacion.metodosPago.isNotEmpty() && !estado.saldoCubreTodo) {
         FormaDePago(cotizacion, estado, acciones)
     }
+    val aPagar = if (estado.usarSaldo) cotizacion.montoConSaldo ?: cotizacion.total else cotizacion.total
     Text(
-        if (estado.metodo == MetodosPago.EFECTIVO) {
-            stringResource(R.string.texto_pago_en_complejo, cotizacion.total)
+        if (estado.saldoCubreTodo) {
+            stringResource(R.string.texto_saldo_cubre_todo)
+        } else if (estado.metodo == MetodosPago.EFECTIVO) {
+            stringResource(R.string.texto_pago_en_complejo, aPagar)
         } else {
             pluralStringResource(
                 R.plurals.texto_plazo_comprobante,
@@ -222,6 +233,51 @@ private fun Confirmacion(cotizacion: CotizacionDto, estado: EstadoConfirmacion, 
             }
         }
     }
+}
+
+/** Usar el saldo a favor (RF-11): cuánto se aplica y cuánto queda, como lo calcula el backend. */
+@Composable
+private fun UsarSaldo(cotizacion: CotizacionDto, estado: EstadoConfirmacion, alAlternar: () -> Unit) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = estado.usarSaldo, enabled = !estado.reservando, role = Role.Switch, onValueChange = { alAlternar() })
+            .testTag(EtiquetasConfirmacion.USAR_SALDO),
+    ) {
+        Row(Modifier.padding(12.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.texto_usar_saldo, cotizacion.saldoDisponible), style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold)
+                if (estado.usarSaldo) {
+                    Text(
+                        stringResource(R.string.texto_saldo_aplicado, cotizacion.saldoAplicable, cotizacion.montoConSaldo ?: cotizacion.total),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextoSuave,
+                    )
+                }
+            }
+            Switch(checked = estado.usarSaldo, onCheckedChange = null)
+        }
+    }
+}
+
+/** El saldo cubrió todo: la reserva ya está pagada (RF-11). */
+@Composable
+private fun ReservaPagadaConSaldo(reserva: ReservaDto, alTerminar: () -> Unit) {
+    Aviso(stringResource(R.string.texto_pagada_con_saldo), tipo = TipoAviso.EXITO)
+    Detalle(
+        cancha = reserva.cancha, fecha = reserva.fecha, inicio = reserva.inicio, fin = reserva.fin, total = reserva.total,
+        metodo = reserva.metodoPago,
+    )
+    Text(stringResource(R.string.estado_pagada), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+        color = Verde)
+    Button(
+        onClick = alTerminar,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag(EtiquetasConfirmacion.LISTO),
+    ) { Text(stringResource(R.string.accion_listo)) }
 }
 
 /**
@@ -263,8 +319,11 @@ private fun FormaDePago(cotizacion: CotizacionDto, estado: EstadoConfirmacion, a
     }
 }
 
-private fun nombreMetodo(metodo: String): Int =
-    if (metodo == MetodosPago.EFECTIVO) R.string.pago_efectivo else R.string.pago_transferencia
+private fun nombreMetodo(metodo: String): Int = when (metodo) {
+    MetodosPago.EFECTIVO -> R.string.pago_efectivo
+    MetodosPago.SALDO_FAVOR -> R.string.pago_saldo
+    else -> R.string.pago_transferencia
+}
 
 /** Reserva en efectivo: queda confirmada y se paga en el complejo (RF-10). */
 @Composable
@@ -280,7 +339,7 @@ private fun ReservaConfirmada(reserva: ReservaDto, alTerminar: () -> Unit) {
         fontWeight = FontWeight.SemiBold,
         color = Verde,
     )
-    Text(stringResource(R.string.texto_pago_en_complejo, reserva.total), style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.texto_pago_en_complejo, reserva.montoAPagar ?: reserva.total), style = MaterialTheme.typography.bodyLarge)
     Button(
         onClick = alTerminar,
         modifier = Modifier

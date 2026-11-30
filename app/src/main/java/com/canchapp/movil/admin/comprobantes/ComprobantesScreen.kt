@@ -220,7 +220,7 @@ private fun Tarjeta(c: ComprobantePendienteDto, alAbrir: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(c.cliente, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("$${c.total}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                Text("$${c.montoEsperado ?: c.total}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary)
             }
             Text("${c.cancha} · ${fecha(c.fecha)} · ${c.inicio} – ${c.fin}", style = MaterialTheme.typography.bodyMedium)
@@ -260,7 +260,7 @@ private fun Detalle(c: ComprobantePendienteDto, estado: EstadoComprobantes, acci
             Fila(R.string.etiqueta_horario, "${fecha(c.fecha)} · ${c.inicio} – ${c.fin}")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.etiqueta_monto_esperado), style = MaterialTheme.typography.titleMedium)
-                Text("$${c.total}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                Text("$${c.montoEsperado ?: c.total}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary)
             }
         }
@@ -296,7 +296,7 @@ private fun Detalle(c: ComprobantePendienteDto, estado: EstadoComprobantes, acci
         AlertDialog(
             onDismissRequest = { confirmandoAprobar = false },
             title = { Text(stringResource(R.string.titulo_aprobar_pago)) },
-            text = { Text(stringResource(R.string.texto_aprobar_pago, c.total, c.cliente)) },
+            text = { Text(stringResource(R.string.texto_aprobar_pago, c.montoEsperado ?: c.total, c.cliente)) },
             confirmButton = {
                 TextButton(
                     onClick = {

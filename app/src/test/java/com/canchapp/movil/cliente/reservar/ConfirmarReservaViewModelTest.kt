@@ -182,4 +182,39 @@ class ConfirmarReservaViewModelTest {
 
         assertEquals(MetodosPago.TRANSFERENCIA, viewModel.estado.value.metodo)
     }
+
+    @Test
+    fun `dado un saldo que cubre todo, cuando se activa y se reserva, entonces se envía usarSaldo y la reserva sale pagada (RF-11)`() =
+        runTest(despachador) {
+            val conSaldo = porTransferencia.copy(usarSaldo = true)
+            coEvery { repositorio.cotizar(solicitud) } returns Result.success(
+                cotizacion.copy(saldoDisponible = "30.00", saldoAplicable = "22.50", montoConSaldo = "0.00"),
+            )
+            coEvery { repositorio.reservar(conSaldo) } returns Result.success(
+                creada.copy(estado = "PAGADA", metodoPago = "SALDO_FAVOR", saldoAplicado = "22.50", montoAPagar = "0.00"),
+            )
+            val viewModel = iniciado()
+            advanceUntilIdle()
+            assertTrue(viewModel.estado.value.haySaldo)
+
+            viewModel.alternarSaldo()
+            assertTrue(viewModel.estado.value.saldoCubreTodo)
+            viewModel.reservar()
+            advanceUntilIdle()
+
+            coVerify { repositorio.reservar(conSaldo) }
+            assertEquals("PAGADA", viewModel.estado.value.creada?.estado)
+        }
+
+    @Test
+    fun `dado un cliente sin saldo, cuando intenta activarlo, entonces no se activa`() = runTest(despachador) {
+        coEvery { repositorio.cotizar(solicitud) } returns Result.success(cotizacion)
+        val viewModel = iniciado()
+        advanceUntilIdle()
+
+        viewModel.alternarSaldo()
+
+        assertFalse(viewModel.estado.value.usarSaldo)
+        assertFalse(viewModel.estado.value.haySaldo)
+    }
 }
