@@ -1,4 +1,4 @@
-package com.canchapp.movil.admin.canchas.data
+package com.canchapp.movil.core.imagenes
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -15,7 +15,8 @@ import javax.inject.Singleton
 import kotlin.math.max
 
 /**
- * Convierte la foto que eligió la persona (cámara o galería) en un JPG liviano antes de subirla.
+ * Convierte la foto que eligió la persona (cámara o galería) en un JPG liviano antes de subirla:
+ * fotos de canchas (RF-04) y comprobantes de transferencia (RF-08).
  *
  * Una foto de celular puede pesar más de 5 MB o venir en HEIC; así siempre llega un JPG de hasta
  * [LADO_MAXIMO] px, que el backend acepta y convierte a WebP. No es una regla de negocio: solo
