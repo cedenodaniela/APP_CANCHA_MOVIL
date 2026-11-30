@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +33,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -50,10 +55,12 @@ import com.canchapp.movil.admin.agenda.data.CanchaAgendaDto
 import com.canchapp.movil.admin.agenda.data.ReservaAgendaDto
 import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.BotonMenu
+import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.estadoReservaVisible
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.Borde
 import com.canchapp.movil.ui.theme.CanchAppTheme
+import com.canchapp.movil.ui.theme.Rojo
 import com.canchapp.movil.ui.theme.TextoSuave
 import java.time.LocalDate
 import java.time.ZoneId
@@ -67,6 +74,9 @@ object EtiquetasAgenda {
     const val HOY = "agenda_hoy"
     const val ACTUALIZAR = "agenda_actualizar"
     const val REINTENTAR = "agenda_reintentar"
+    const val REGISTRAR_PAGO = "agenda_registrar_pago"
+    const val NO_ASISTIO = "agenda_no_asistio"
+    const val CONFIRMAR = "agenda_confirmar"
     fun reserva(id: Long) = "agenda_reserva_$id"
 }
 
@@ -79,6 +89,8 @@ data class AccionesAgenda(
     val alActualizar: () -> Unit = {},
     val alAbrir: (ReservaAgendaDto) -> Unit = {},
     val alCerrar: () -> Unit = {},
+    val alRegistrarPago: () -> Unit = {},
+    val alMarcarInasistencia: () -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -104,6 +116,8 @@ fun AgendaScreen(alAbrirMenu: () -> Unit, viewModel: AgendaViewModel = hiltViewM
             alActualizar = viewModel::recargar,
             alAbrir = viewModel::abrir,
             alCerrar = viewModel::cerrar,
+            alRegistrarPago = viewModel::registrarPago,
+            alMarcarInasistencia = viewModel::marcarInasistencia,
         ),
     )
 }
@@ -137,6 +151,11 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SelectorDia(estado, acciones)
+            when (estado.ultimoCobro) {
+                Cobro.PAGO -> Aviso(stringResource(R.string.texto_pago_registrado), Modifier.padding(horizontal = 16.dp), TipoAviso.EXITO)
+                Cobro.INASISTENCIA -> Aviso(stringResource(R.string.texto_inasistencia_registrada), Modifier.padding(horizontal = 16.dp), TipoAviso.EXITO)
+                null -> Unit
+            }
             val agenda = estado.agenda
             when {
                 estado.cargando && agenda == null -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
@@ -162,7 +181,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
         }
     }
 
-    estado.seleccionada?.let { DetalleReserva(it, acciones.alCerrar) }
+    estado.seleccionada?.let { DetalleReserva(it, estado, acciones) }
 }
 
 @Composable
@@ -307,11 +326,18 @@ private fun FilaBloqueo(b: BloqueoAgendaDto) {
     }
 }
 
+/**
+ * Detalle de una reserva. Una confirmada en efectivo ofrece «Registrar pago» y «No asistió» (RF-10),
+ * siempre con confirmación: las dos son definitivas.
+ */
 @Composable
-private fun DetalleReserva(r: ReservaAgendaDto, alCerrar: () -> Unit) {
+private fun DetalleReserva(r: ReservaAgendaDto, estadoAgenda: EstadoAgenda, acciones: AccionesAgenda) {
     val estado = estadoReservaVisible(r.estado)
+    val porCobrar = r.estado == "CONFIRMADA" && r.metodoPago == "EFECTIVO"
+    var confirmando by rememberSaveable(r.id) { mutableStateOf<Cobro?>(null) }
+
     AlertDialog(
-        onDismissRequest = alCerrar,
+        onDismissRequest = acciones.alCerrar,
         title = { Text("${r.inicio} – ${r.fin}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,10 +345,58 @@ private fun DetalleReserva(r: ReservaAgendaDto, alCerrar: () -> Unit) {
                 r.telefono?.let { Text(stringResource(R.string.agenda_telefono, it), style = MaterialTheme.typography.bodyMedium) }
                 Text(stringResource(estado.texto), color = estado.color, fontWeight = FontWeight.SemiBold)
                 Text("${stringResource(metodo(r.metodoPago))} · $${r.total}", style = MaterialTheme.typography.bodyMedium)
+                estadoAgenda.errorCobro?.let { Aviso(textoDe(it)) }
+                if (porCobrar) {
+                    Button(
+                        onClick = { confirmando = Cobro.PAGO },
+                        enabled = !estadoAgenda.cobrando,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag(EtiquetasAgenda.REGISTRAR_PAGO),
+                    ) { Text(stringResource(R.string.accion_registrar_pago, r.total)) }
+                    OutlinedButton(
+                        onClick = { confirmando = Cobro.INASISTENCIA },
+                        enabled = !estadoAgenda.cobrando,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Rojo),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag(EtiquetasAgenda.NO_ASISTIO),
+                    ) { Text(stringResource(R.string.accion_no_asistio)) }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = alCerrar) { Text(stringResource(R.string.accion_cerrar)) } },
+        confirmButton = { TextButton(onClick = acciones.alCerrar) { Text(stringResource(R.string.accion_cerrar)) } },
     )
+
+    confirmando?.let { cobro ->
+        AlertDialog(
+            onDismissRequest = { confirmando = null },
+            title = {
+                Text(stringResource(if (cobro == Cobro.PAGO) R.string.titulo_registrar_pago else R.string.titulo_marcar_inasistencia))
+            },
+            text = {
+                Text(
+                    if (cobro == Cobro.PAGO) {
+                        stringResource(R.string.texto_registrar_pago, r.total, r.cliente)
+                    } else {
+                        stringResource(R.string.texto_marcar_inasistencia, r.cliente)
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmando = null
+                        if (cobro == Cobro.PAGO) acciones.alRegistrarPago() else acciones.alMarcarInasistencia()
+                    },
+                    modifier = Modifier.testTag(EtiquetasAgenda.CONFIRMAR),
+                ) { Text(stringResource(R.string.accion_confirmar)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = null }) { Text(stringResource(R.string.accion_cancelar)) } },
+        )
+    }
 }
 
 private fun metodo(metodoPago: String): Int = when (metodoPago) {

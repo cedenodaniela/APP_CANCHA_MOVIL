@@ -3,6 +3,7 @@ package com.canchapp.movil.cliente.reservar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.cliente.reservar.data.CotizacionDto
+import com.canchapp.movil.cliente.reservar.data.MetodosPago
 import com.canchapp.movil.cliente.reservar.data.ReservaDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.cliente.reservar.data.SolicitudReservaDto
@@ -29,6 +30,8 @@ data class EstadoConfirmacion(
     /** «Reservar» falló, por ejemplo porque otro cliente tomó el horario. */
     val errorReserva: MensajeError? = null,
     val creada: ReservaDto? = null,
+    /** El método elegido: transferencia hasta que la persona elija otro disponible (RF-10). */
+    val metodo: String = MetodosPago.TRANSFERENCIA,
 ) {
     /** El horario ya no se puede reservar: lo que queda es volver y elegir otro. */
     val horarioPerdido: Boolean
@@ -68,8 +71,14 @@ class ConfirmarReservaViewModel @Inject constructor(
         }
     }
 
+    /** Elige el método de pago. Uno que el backend marcó como no disponible no se puede elegir. */
+    fun elegirMetodo(metodo: String) {
+        val opcion = _estado.value.cotizacion?.metodosPago?.firstOrNull { it.metodo == metodo } ?: return
+        if (opcion.disponible) _estado.update { it.copy(metodo = metodo, errorReserva = null) }
+    }
+
     fun reservar() {
-        val pedido = solicitud ?: return
+        val pedido = solicitud?.copy(metodoPago = _estado.value.metodo) ?: return
         if (_estado.value.reservando || _estado.value.creada != null) return
         _estado.update { it.copy(reservando = true, errorReserva = null) }
         viewModelScope.launch {

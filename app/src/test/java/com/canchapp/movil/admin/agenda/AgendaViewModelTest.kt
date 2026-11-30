@@ -3,6 +3,7 @@ package com.canchapp.movil.admin.agenda
 import com.canchapp.movil.admin.agenda.data.AgendaDto
 import com.canchapp.movil.admin.agenda.data.AgendaRepository
 import com.canchapp.movil.admin.agenda.data.CanchaAgendaDto
+import com.canchapp.movil.admin.agenda.data.EfectivoDto
 import com.canchapp.movil.admin.agenda.data.ReservaAgendaDto
 import com.canchapp.movil.core.red.MensajeError
 import io.mockk.coEvery
@@ -18,6 +19,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -96,4 +101,42 @@ class AgendaViewModelTest {
         assertNull(viewModel.estado.value.error)
         assertEquals(hoy, viewModel.estado.value.fecha)
     }
+
+    @Test
+    fun `dada una reserva en efectivo abierta, cuando se registra el pago, entonces se cierra, se avisa y se recarga la agenda (RF-10)`() =
+        runTest(despachador) {
+            coEvery { repositorio.agenda(null) } returns Result.success(agenda(hoy))
+            coEvery { repositorio.agenda(hoy) } returns Result.success(agenda(hoy))
+            coEvery { repositorio.registrarPago(9) } returns Result.success(EfectivoDto(9, "PAGADA"))
+            val viewModel = AgendaViewModel(repositorio)
+            advanceUntilIdle()
+
+            viewModel.abrir(reserva)
+            viewModel.registrarPago()
+            advanceUntilIdle()
+
+            assertNull(viewModel.estado.value.seleccionada)
+            assertEquals(Cobro.PAGO, viewModel.estado.value.ultimoCobro)
+            coVerify { repositorio.agenda(hoy) }
+        }
+
+    @Test
+    fun `dado que la reserva ya no está confirmada, cuando se marca la inasistencia, entonces muestra el mensaje del backend`() =
+        runTest(despachador) {
+            coEvery { repositorio.agenda(null) } returns Result.success(agenda(hoy))
+            coEvery { repositorio.marcarInasistencia(9) } returns Result.failure(
+                HttpException(Response.error<Any>(409,
+                    """{"codigo":"TRANSICION_INVALIDA","mensaje":"No se puede marcar la inasistencia de una reserva en estado PAGADA."}"""
+                        .toResponseBody("application/json".toMediaType()))),
+            )
+            val viewModel = AgendaViewModel(repositorio)
+            advanceUntilIdle()
+
+            viewModel.abrir(reserva)
+            viewModel.marcarInasistencia()
+            advanceUntilIdle()
+
+            assertEquals("TRANSICION_INVALIDA", (viewModel.estado.value.errorCobro as MensajeError.DelServidor).codigo)
+            assertEquals(reserva, viewModel.estado.value.seleccionada)
+        }
 }

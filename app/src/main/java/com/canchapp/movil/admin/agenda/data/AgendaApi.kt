@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 import retrofit2.Retrofit
 import retrofit2.create
 import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 import java.time.LocalDate
 import javax.inject.Inject
@@ -43,11 +45,21 @@ data class ReservaAgendaDto(
 @Serializable
 data class BloqueoAgendaDto(val id: Long, val inicio: String, val fin: String, val motivo: String)
 
-/** Agenda del día contra el backend (RF-15). Solo el administrador. */
+/** El estado en que quedó una reserva en efectivo después de cobrarla o marcar la inasistencia (RF-10). */
+@Serializable
+data class EfectivoDto(val reservaId: Long, val estado: String)
+
+/** Agenda del día contra el backend (RF-15) y cobro en efectivo (RF-10). Solo el administrador. */
 interface AgendaApi {
 
     @GET("agenda")
     suspend fun agenda(@Query("fecha") fecha: String?): AgendaDto
+
+    @POST("reservas/{id}/pago-efectivo")
+    suspend fun registrarPago(@Path("id") reservaId: Long): EfectivoDto
+
+    @POST("reservas/{id}/inasistencia")
+    suspend fun marcarInasistencia(@Path("id") reservaId: Long): EfectivoDto
 }
 
 /** Agenda del día (RF-15). La app no filtra ni ordena: muestra la agenda como la arma el backend. */
@@ -57,9 +69,17 @@ class AgendaRepository @Inject constructor(
 ) {
 
     /** @param fecha `null` para hoy (en la zona del complejo, la decide el backend) */
-    suspend fun agenda(fecha: LocalDate?): Result<AgendaDto> =
+    suspend fun agenda(fecha: LocalDate?): Result<AgendaDto> = intentar { api.agenda(fecha?.toString()) }
+
+    /** El cliente pagó en el complejo: la reserva queda pagada (RF-10). */
+    suspend fun registrarPago(reservaId: Long): Result<EfectivoDto> = intentar { api.registrarPago(reservaId) }
+
+    /** El cliente no llegó: la reserva queda «No asistió» (RN-08). */
+    suspend fun marcarInasistencia(reservaId: Long): Result<EfectivoDto> = intentar { api.marcarInasistencia(reservaId) }
+
+    private inline fun <T> intentar(bloque: () -> T): Result<T> =
         try {
-            Result.success(api.agenda(fecha?.toString()))
+            Result.success(bloque())
         } catch (cancelada: CancellationException) {
             throw cancelada
         } catch (error: Exception) {

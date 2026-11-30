@@ -1,6 +1,8 @@
 package com.canchapp.movil.cliente.reservar
 
 import com.canchapp.movil.cliente.reservar.data.CotizacionDto
+import com.canchapp.movil.cliente.reservar.data.MetodosPago
+import com.canchapp.movil.cliente.reservar.data.OpcionPagoDto
 import com.canchapp.movil.cliente.reservar.data.ReservaDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.cliente.reservar.data.SolicitudReservaDto
@@ -35,7 +37,12 @@ class ConfirmarReservaViewModelTest {
     private val repositorio = mockk<ReservasRepository>()
 
     private val solicitud = SolicitudReservaDto(1, "2026-11-28", listOf("17:30", "18:00"))
-    private val cotizacion = CotizacionDto(1, "Cancha 1", "2026-11-28", "17:30", "18:30", "TRANSFERENCIA", "22.50", 15)
+    private val cotizacion = CotizacionDto(
+        1, "Cancha 1", "2026-11-28", "17:30", "18:30", "22.50", 15,
+        listOf(OpcionPagoDto(MetodosPago.TRANSFERENCIA, true), OpcionPagoDto(MetodosPago.EFECTIVO, true)),
+    )
+    /** Lo que se envía al reservar: la solicitud con el método elegido. */
+    private val porTransferencia = SolicitudReservaDto(1, "2026-11-28", listOf("17:30", "18:00"), MetodosPago.TRANSFERENCIA)
     private val creada = ReservaDto(9, 1, "Cancha 1", "2026-11-28", "17:30", "18:30", "PENDIENTE_COMPROBANTE",
         "TRANSFERENCIA", "22.50", "2026-11-28T22:45:00Z")
 
@@ -79,7 +86,7 @@ class ConfirmarReservaViewModelTest {
     @Test
     fun `dada la cotización, cuando se reserva, entonces queda la reserva creada`() = runTest(despachador) {
         coEvery { repositorio.cotizar(solicitud) } returns Result.success(cotizacion)
-        coEvery { repositorio.reservar(solicitud) } returns Result.success(creada)
+        coEvery { repositorio.reservar(porTransferencia) } returns Result.success(creada)
         val viewModel = iniciado()
         advanceUntilIdle()
 
@@ -94,7 +101,7 @@ class ConfirmarReservaViewModelTest {
     @Test
     fun `dado que otro cliente tomó el horario, cuando se reserva, entonces se ofrece elegir otro`() = runTest(despachador) {
         coEvery { repositorio.cotizar(solicitud) } returns Result.success(cotizacion)
-        coEvery { repositorio.reservar(solicitud) } returns Result.failure(
+        coEvery { repositorio.reservar(porTransferencia) } returns Result.failure(
             errorDelServidor(409, CODIGO_HORARIO_OCUPADO, "Este horario ya fue reservado. Elige otro."),
         )
         val viewModel = iniciado()
@@ -131,7 +138,7 @@ class ConfirmarReservaViewModelTest {
     @Test
     fun `dada una reserva creada, cuando se toca Reservar otra vez, entonces no se crea una segunda`() = runTest(despachador) {
         coEvery { repositorio.cotizar(solicitud) } returns Result.success(cotizacion)
-        coEvery { repositorio.reservar(solicitud) } returns Result.success(creada)
+        coEvery { repositorio.reservar(porTransferencia) } returns Result.success(creada)
         val viewModel = iniciado()
         advanceUntilIdle()
 
@@ -142,5 +149,37 @@ class ConfirmarReservaViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { repositorio.reservar(any()) }
+    }
+
+    @Test
+    fun `dado el efectivo disponible, cuando se elige y se reserva, entonces se envía en efectivo (RF-10)`() = runTest(despachador) {
+        val enEfectivo = porTransferencia.copy(metodoPago = MetodosPago.EFECTIVO)
+        coEvery { repositorio.cotizar(solicitud) } returns Result.success(cotizacion)
+        coEvery { repositorio.reservar(enEfectivo) } returns Result.success(creada.copy(estado = "CONFIRMADA", metodoPago = "EFECTIVO"))
+        val viewModel = iniciado()
+        advanceUntilIdle()
+
+        viewModel.elegirMetodo(MetodosPago.EFECTIVO)
+        viewModel.reservar()
+        advanceUntilIdle()
+
+        coVerify { repositorio.reservar(enEfectivo) }
+        assertEquals("CONFIRMADA", viewModel.estado.value.creada?.estado)
+    }
+
+    @Test
+    fun `dado el efectivo no disponible, cuando se intenta elegir, entonces sigue en transferencia (RN-07)`() = runTest(despachador) {
+        coEvery { repositorio.cotizar(solicitud) } returns Result.success(
+            cotizacion.copy(metodosPago = listOf(
+                OpcionPagoDto(MetodosPago.TRANSFERENCIA, true),
+                OpcionPagoDto(MetodosPago.EFECTIVO, false, "Ya tienes una reserva en efectivo por pagar."),
+            )),
+        )
+        val viewModel = iniciado()
+        advanceUntilIdle()
+
+        viewModel.elegirMetodo(MetodosPago.EFECTIVO)
+
+        assertEquals(MetodosPago.TRANSFERENCIA, viewModel.estado.value.metodo)
     }
 }

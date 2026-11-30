@@ -178,6 +178,7 @@ fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
                     reserva.estado == EstadosReserva.EN_VERIFICACION -> Enviado(reserva, acciones.alTerminar)
                     reserva.estado == EstadosReserva.EXPIRADA -> Expirada(acciones.alTerminar)
                     reserva.estado == EstadosReserva.PAGADA -> Pagada(reserva, acciones.alTerminar)
+                    reserva.estado == EstadosReserva.CONFIRMADA -> Confirmada(reserva, acciones.alTerminar)
                     reserva.estado == EstadosReserva.RECHAZADA -> Rechazada(reserva, acciones.alTerminar)
                     else -> OtroEstado(reserva, acciones.alTerminar)
                 }
@@ -354,6 +355,20 @@ private fun Expirada(alTerminar: () -> Unit) {
         color = Rojo,
     )
     BotonFinal(R.string.accion_otro_horario, EtiquetasPago.OTRO_HORARIO, alTerminar)
+}
+
+/** Reserva en efectivo (RF-10): confirmada, se paga en el complejo. */
+@Composable
+private fun Confirmada(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
+    Text(
+        stringResource(R.string.estado_confirmada),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Verde,
+    )
+    Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin}", style = MaterialTheme.typography.bodyLarge)
+    Text(stringResource(R.string.texto_pago_en_complejo, reserva.total), style = MaterialTheme.typography.bodyLarge)
+    BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)
 }
 
 /** El administrador aprobó el comprobante (RF-09): la reserva está pagada. */

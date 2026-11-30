@@ -28,7 +28,23 @@ data class SolicitudReservaDto(
     val canchaId: Long,
     val fecha: String,
     val bloques: List<String>,
+    /** `TRANSFERENCIA` o `EFECTIVO` (RF-10); sin él, el backend usa transferencia. */
+    val metodoPago: String? = null,
 )
+
+/** Un método de pago y si el cliente puede usarlo ahora; si no, `motivo` explica por qué (RN-07, RN-08). */
+@Serializable
+data class OpcionPagoDto(
+    val metodo: String,
+    val disponible: Boolean,
+    val motivo: String? = null,
+)
+
+/** Métodos de pago que entiende la app. */
+object MetodosPago {
+    const val TRANSFERENCIA = "TRANSFERENCIA"
+    const val EFECTIVO = "EFECTIVO"
+}
 
 /** Respuesta de `POST /reservas/cotizacion`: el total y el plazo los calcula el backend. */
 @Serializable
@@ -38,9 +54,10 @@ data class CotizacionDto(
     val fecha: String,
     val inicio: String,
     val fin: String,
-    val metodoPago: String,
     val total: String,
     val minutosParaComprobante: Int,
+    /** Los métodos que el backend ofrece a este cliente, con su disponibilidad (RF-10). */
+    val metodosPago: List<OpcionPagoDto> = emptyList(),
 )
 
 /** La reserva creada. `venceComprobanteEn` es un instante ISO-8601 («2026-11-28T15:15:00Z»). */
