@@ -95,6 +95,8 @@ object EstadosReserva {
     const val PENDIENTE_COMPROBANTE = "PENDIENTE_COMPROBANTE"
     const val EN_VERIFICACION = "EN_VERIFICACION"
     const val EXPIRADA = "EXPIRADA"
+    const val PAGADA = "PAGADA"
+    const val RECHAZADA = "RECHAZADA"
 }
 
 /** Reservas del cliente contra el backend (RF-07, RF-08). */

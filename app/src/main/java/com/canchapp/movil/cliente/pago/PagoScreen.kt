@@ -65,6 +65,7 @@ import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
 import com.canchapp.movil.ui.theme.TextoSuave
+import com.canchapp.movil.ui.theme.Verde
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -176,6 +177,8 @@ fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
                     reserva.estado == EstadosReserva.PENDIENTE_COMPROBANTE -> Pendiente(reserva, estado, acciones)
                     reserva.estado == EstadosReserva.EN_VERIFICACION -> Enviado(reserva, acciones.alTerminar)
                     reserva.estado == EstadosReserva.EXPIRADA -> Expirada(acciones.alTerminar)
+                    reserva.estado == EstadosReserva.PAGADA -> Pagada(reserva, acciones.alTerminar)
+                    reserva.estado == EstadosReserva.RECHAZADA -> Rechazada(reserva, acciones.alTerminar)
                     else -> OtroEstado(reserva, acciones.alTerminar)
                 }
             }
@@ -346,6 +349,33 @@ private fun Expirada(alTerminar: () -> Unit) {
     Aviso(stringResource(R.string.texto_reserva_expirada))
     Text(
         stringResource(R.string.estado_expirada),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Rojo,
+    )
+    BotonFinal(R.string.accion_otro_horario, EtiquetasPago.OTRO_HORARIO, alTerminar)
+}
+
+/** El administrador aprobó el comprobante (RF-09): la reserva está pagada. */
+@Composable
+private fun Pagada(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
+    Aviso(stringResource(R.string.texto_pago_aprobado), tipo = TipoAviso.EXITO)
+    Text(
+        stringResource(R.string.estado_pagada),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = Verde,
+    )
+    Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin} · $${reserva.total}", style = MaterialTheme.typography.bodyLarge)
+    BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)
+}
+
+/** El administrador rechazó el comprobante (RN-06): se muestra su motivo y el horario quedó libre. */
+@Composable
+private fun Rechazada(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
+    Aviso(stringResource(R.string.texto_comprobante_rechazado, reserva.motivoRechazo.orEmpty()))
+    Text(
+        stringResource(R.string.estado_rechazada),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = Rojo,

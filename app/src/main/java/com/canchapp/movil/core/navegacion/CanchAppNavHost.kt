@@ -22,6 +22,7 @@ import androidx.navigation.toRoute
 import com.canchapp.movil.R
 import com.canchapp.movil.admin.ajustes.AjustesScreen
 import com.canchapp.movil.admin.canchas.CanchaFormularioScreen
+import com.canchapp.movil.admin.comprobantes.ComprobantesScreen
 import com.canchapp.movil.admin.canchas.CanchasScreen
 import com.canchapp.movil.auth.login.LoginScreen
 import com.canchapp.movil.auth.recuperacion.RecuperarScreen
@@ -98,6 +99,7 @@ fun CanchAppNavHost(
     fun irA(seccion: SeccionAdministrador) {
         val destino: Destino = when (seccion) {
             SeccionAdministrador.AGENDA -> Destino.Agenda
+            SeccionAdministrador.COMPROBANTES -> Destino.Comprobantes
             SeccionAdministrador.CANCHAS -> Destino.Canchas
             SeccionAdministrador.AJUSTES -> Destino.Ajustes
         }
@@ -226,6 +228,11 @@ fun CanchAppNavHost(
                     requerimiento = "RF-15",
                     alAbrirMenu = abrirMenu,
                 )
+            }
+        }
+        composable<Destino.Comprobantes> {
+            MenuAdministrador(SeccionAdministrador.COMPROBANTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+                ComprobantesScreen(alAbrirMenu = abrirMenu)
             }
         }
         composable<Destino.Canchas> {
