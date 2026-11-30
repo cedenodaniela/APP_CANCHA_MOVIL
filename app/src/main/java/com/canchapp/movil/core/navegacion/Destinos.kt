@@ -26,6 +26,10 @@ sealed interface Destino {
     @Serializable
     data object Reservar : Destino
 
+    /** Pantalla 3: los bloques elegidos en la disponibilidad, para cotizar y reservar (RF-07). */
+    @Serializable
+    data class ConfirmarReserva(val canchaId: Long, val fecha: String, val bloques: List<String>) : Destino
+
     /** Pantalla 10 · Ajustes del complejo, solo del administrador (RF-03). */
     @Serializable
     data object Ajustes : Destino
