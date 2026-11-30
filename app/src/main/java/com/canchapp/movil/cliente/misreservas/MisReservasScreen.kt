@@ -62,6 +62,7 @@ import java.util.Locale
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasMisReservas {
     const val PROXIMAS = "misreservas_proximas"
+    const val SALDO = "misreservas_saldo"
     const val HISTORIAL = "misreservas_historial"
     const val CARGAR_MAS = "misreservas_cargar_mas"
     const val REINTENTAR = "misreservas_reintentar"
@@ -152,11 +153,21 @@ fun MisReservasContenido(estado: EstadoMisReservas, acciones: AccionesMisReserva
                 .padding(relleno),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            estado.saldo.saldo?.let { s ->
+                Text(
+                    stringResource(R.string.texto_saldo_a_favor, s.saldo),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
             PrimaryTabRow(selectedTabIndex = estado.pestana.ordinal) {
                 Pestana(PestanaMisReservas.PROXIMAS, R.string.pestana_proximas, EtiquetasMisReservas.PROXIMAS, estado, acciones)
                 Pestana(PestanaMisReservas.HISTORIAL, R.string.pestana_historial, EtiquetasMisReservas.HISTORIAL, estado, acciones)
+                Pestana(PestanaMisReservas.SALDO, R.string.pestana_saldo, EtiquetasMisReservas.SALDO, estado, acciones)
             }
-            Lista(estado, acciones)
+            if (estado.pestana == PestanaMisReservas.SALDO) Saldo(estado.saldo, acciones) else Lista(estado, acciones)
         }
     }
     if (confirmandoSalida) {
@@ -259,6 +270,73 @@ private fun Lista(estado: EstadoMisReservas, acciones: AccionesMisReservas) {
         }
     }
 }
+
+/** Los movimientos del saldo a favor (RF-12): cada uno con su signo, su motivo y su fecha. */
+@Composable
+private fun Saldo(saldo: EstadoSaldo, acciones: AccionesMisReservas) {
+    val datos = saldo.saldo
+    when {
+        saldo.cargando -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
+        datos == null -> Column(
+            Modifier
+                .widthIn(max = 560.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            saldo.error?.let { Aviso(textoDe(it)) }
+            OutlinedButton(
+                onClick = acciones.alReintentar,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(EtiquetasMisReservas.REINTENTAR),
+            ) { Text(stringResource(R.string.accion_reintentar)) }
+        }
+        datos.movimientos.isEmpty() -> Text(
+            stringResource(R.string.sin_movimientos_saldo),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .padding(24.dp),
+        )
+        else -> LazyColumn(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(datos.movimientos) { m ->
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(motivoMovimiento(m.tipo)), style = MaterialTheme.typography.bodyLarge)
+                            fechaHora(m.fecha)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextoSuave) }
+                        }
+                        Text(
+                            (if (m.suma) "+ $" else "− $") + m.monto,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (m.suma) MaterialTheme.colorScheme.primary else TextoSuave,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun motivoMovimiento(tipo: String): Int = when (tipo) {
+    "USO" -> R.string.movimiento_uso
+    "DEVOLUCION" -> R.string.movimiento_devolucion
+    else -> R.string.movimiento_cancelacion
+}
+
+/** «dom 30/11/2026 · 15:10», en la zona del complejo. */
+private fun fechaHora(instante: String): String? = runCatching {
+    val enCalceta = Instant.parse(instante).atZone(ZONA)
+    enCalceta.format(FORMATO_FECHA_LARGA).replaceFirstChar { it.titlecase(LOCALE_EC) } + " · " + enCalceta.format(FORMATO_HORA)
+}.getOrNull()
 
 /** Una reserva con su estado en texto y en color (nunca solo color). */
 @Composable

@@ -1,6 +1,7 @@
 package com.canchapp.movil.cliente.pago
 
 import android.net.Uri
+import com.canchapp.movil.cliente.reservar.data.CancelacionDto
 import com.canchapp.movil.cliente.reservar.data.ComprobanteSubidoDto
 import com.canchapp.movil.cliente.reservar.data.DatosBancariosDto
 import com.canchapp.movil.cliente.reservar.data.EstadosReserva
@@ -151,4 +152,40 @@ class PagoViewModelTest {
 
         coVerify(exactly = 1) { repositorio.detalle(9) }
     }
+
+    @Test
+    fun `dada una reserva pagada cancelable, cuando se cancela, entonces muestra el saldo acreditado y recarga la reserva (RF-12)`() =
+        runTest(despachador) {
+            val pagada = pendiente.copy(estado = EstadosReserva.PAGADA, cancelable = true, saldoAlCancelar = "25.00")
+            coEvery { repositorio.detalle(9) } returns Result.success(pagada) andThen
+                Result.success(pagada.copy(estado = EstadosReserva.CANCELADA, cancelable = false))
+            coEvery { repositorio.cancelar(9) } returns Result.success(CancelacionDto(9, "CANCELADA", "25.00", "25.00"))
+            val viewModel = iniciado()
+            advanceUntilIdle()
+
+            viewModel.cancelar()
+            advanceUntilIdle()
+
+            assertEquals("25.00", viewModel.estado.value.cancelacion?.saldoAcreditado)
+            assertEquals(EstadosReserva.CANCELADA, viewModel.estado.value.reserva?.estado)
+        }
+
+    @Test
+    fun `dada una reserva en verificación, cuando se intenta cancelar, entonces muestra el mensaje del backend (RN-11)`() =
+        runTest(despachador) {
+            coEvery { repositorio.detalle(9) } returns Result.success(pendiente.copy(estado = EstadosReserva.EN_VERIFICACION))
+            coEvery { repositorio.cancelar(9) } returns Result.failure(
+                HttpException(Response.error<Any>(409,
+                    """{"codigo":"RESERVA_EN_VERIFICACION","mensaje":"Tu pago está en verificación y la reserva no se puede cancelar todavía."}"""
+                        .toResponseBody("application/json".toMediaType()))),
+            )
+            val viewModel = iniciado()
+            advanceUntilIdle()
+
+            viewModel.cancelar()
+            advanceUntilIdle()
+
+            assertEquals("RESERVA_EN_VERIFICACION", (viewModel.estado.value.errorCancelacion as MensajeError.DelServidor).codigo)
+            assertNull(viewModel.estado.value.cancelacion)
+        }
 }

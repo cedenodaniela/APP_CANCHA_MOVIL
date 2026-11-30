@@ -4,7 +4,9 @@ import com.canchapp.movil.cliente.reservar.data.DatosBancariosDto
 import com.canchapp.movil.cliente.reservar.data.EstadosReserva
 import com.canchapp.movil.cliente.reservar.data.MisReservasDto
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
+import com.canchapp.movil.cliente.reservar.data.MovimientoSaldoDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
+import com.canchapp.movil.cliente.reservar.data.SaldoDto
 import com.canchapp.movil.core.red.MensajeError
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -32,7 +34,10 @@ class MisReservasViewModelTest {
     private val repositorio = mockk<ReservasRepository>()
 
     @Before
-    fun preparar() = Dispatchers.setMain(despachador)
+    fun preparar() {
+        Dispatchers.setMain(despachador)
+        coEvery { repositorio.saldo() } returns Result.success(SaldoDto("0.00"))
+    }
 
     @After
     fun limpiar() = Dispatchers.resetMain()
@@ -133,4 +138,21 @@ class MisReservasViewModelTest {
             assertEquals(null, viewModel.estado.value.proximas.error)
             assertTrue(viewModel.estado.value.proximas.cargada)
         }
+
+    @Test
+    fun `dado un saldo a favor, cuando entra la pantalla, entonces lo muestra con sus movimientos (RF-12)`() = runTest(despachador) {
+        coEvery { repositorio.proximas() } returns Result.success(emptyList())
+        coEvery { repositorio.saldo() } returns Result.success(
+            SaldoDto("25.00", listOf(MovimientoSaldoDto("CANCELACION", true, "25.00", "2026-11-28T15:00:00Z", 9))),
+        )
+
+        val viewModel = MisReservasViewModel(repositorio)
+        advanceUntilIdle()
+        viewModel.elegir(PestanaMisReservas.SALDO)
+
+        assertEquals("25.00", viewModel.estado.value.saldo.saldo?.saldo)
+        assertEquals(1, viewModel.estado.value.saldo.saldo?.movimientos?.size)
+        assertEquals(PestanaMisReservas.SALDO, viewModel.estado.value.pestana)
+        coVerify(exactly = 0) { repositorio.historial(any()) }
+    }
 }

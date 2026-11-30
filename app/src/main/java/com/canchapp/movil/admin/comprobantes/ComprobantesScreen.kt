@@ -62,6 +62,7 @@ import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.Azul
 import com.canchapp.movil.ui.theme.CanchAppTheme
+import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
 import com.canchapp.movil.ui.theme.TextoSuave
 import java.time.Instant
@@ -223,6 +224,7 @@ private fun Tarjeta(c: ComprobantePendienteDto, alAbrir: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary)
             }
             Text("${c.cancha} · ${fecha(c.fecha)} · ${c.inicio} – ${c.fin}", style = MaterialTheme.typography.bodyMedium)
+            if (c.cancelacionSolicitada) AlertaCancelacion()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.estado_en_verificacion), style = MaterialTheme.typography.labelLarge,
                     color = Azul, fontWeight = FontWeight.SemiBold)
@@ -249,6 +251,7 @@ private fun Detalle(c: ComprobantePendienteDto, estado: EstadoComprobantes, acci
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     )
+    if (c.cancelacionSolicitada) AlertaCancelacion()
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Fila(R.string.etiqueta_cliente, c.cliente)
@@ -360,6 +363,17 @@ private fun DialogoRechazo(alConfirmar: (String) -> Unit, alCancelar: () -> Unit
         },
         dismissButton = { TextButton(onClick = alCancelar) { Text(stringResource(R.string.accion_cancelar)) } },
     )
+}
+
+/** RN-11: el cliente quiso cancelar con el comprobante en verificación. Con ícono y texto, no solo color. */
+@Composable
+private fun AlertaCancelacion() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_alerta), contentDescription = null, tint = Naranja, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(6.dp))
+        Text(stringResource(R.string.alerta_cliente_quiere_cancelar), style = MaterialTheme.typography.labelLarge,
+            color = Naranja, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 /** Largo del campo de texto, igual que la columna del backend. */

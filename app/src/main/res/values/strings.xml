@@ -275,6 +275,24 @@
     <string name="texto_pago_registrado">Pago en efectivo registrado.</string>
     <string name="texto_inasistencia_registrada">Inasistencia registrada.</string>
 
+    <!-- Cancelación y saldo a favor (RF-12) -->
+    <string name="accion_cancelar_reserva">Cancelar reserva</string>
+    <string name="accion_si_cancelar">Sí, cancelar</string>
+    <string name="titulo_cancelar_reserva">¿Cancelar la reserva?</string>
+    <string name="texto_cancelable_hasta">Puedes cancelar hasta las %1$s.</string>
+    <string name="texto_cancelar_con_saldo">El horario quedará libre y $%1$s pasarán a tu saldo a favor. No hay devoluciones en dinero.</string>
+    <string name="texto_cancelar_sin_saldo">El horario quedará libre. Como todavía no pagaste, no se acredita saldo.</string>
+    <string name="texto_cancelar_en_verificacion">Tu pago está en verificación y la reserva no se puede cancelar todavía. Avisaremos al administrador para que lo revise.</string>
+    <string name="texto_cancelada_con_saldo">Reserva cancelada. Se acreditaron $%1$s; tu saldo a favor es $%2$s.</string>
+    <string name="texto_cancelada_sin_saldo">Reserva cancelada.</string>
+    <string name="alerta_cliente_quiere_cancelar">El cliente quiere cancelar: revísalo primero</string>
+    <string name="pestana_saldo">Saldo</string>
+    <string name="texto_saldo_a_favor">Saldo a favor: $%1$s</string>
+    <string name="sin_movimientos_saldo">Todavía no tienes movimientos de saldo. Cuando canceles una reserva pagada, lo pagado aparecerá aquí.</string>
+    <string name="movimiento_cancelacion">Reserva cancelada</string>
+    <string name="movimiento_uso">Usado en una reserva</string>
+    <string name="movimiento_devolucion">Saldo devuelto</string>
+
     <!-- Mis reservas (pantalla 5, RF-14) -->
     <string name="titulo_mis_reservas">Mis reservas</string>
     <string name="pestana_proximas">Próximas</string>
