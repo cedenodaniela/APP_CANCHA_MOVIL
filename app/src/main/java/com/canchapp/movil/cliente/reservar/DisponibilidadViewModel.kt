@@ -1,0 +1,95 @@
+package com.canchapp.movil.cliente.reservar
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
+import com.canchapp.movil.cliente.reservar.data.DisponibilidadRepository
+import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.aMensajeError
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+/** Estado de la pantalla de disponibilidad del cliente (RF-06). */
+data class EstadoDisponibilidad(
+    val cargando: Boolean = true,
+    val error: MensajeError? = null,
+    val fecha: LocalDate? = null,
+    val fechasPermitidas: List<LocalDate> = emptyList(),
+    val canchas: List<CanchaDisponibleDto> = emptyList(),
+    val canchaId: Long? = null,
+    /** Inicio («18:00») de los bloques que la persona marcó. RF-07 los enviará al reservar. */
+    val seleccionados: Set<String> = emptySet(),
+) {
+    /** La cancha que se está viendo: la elegida o, si ya no está, la primera. */
+    val cancha: CanchaDisponibleDto?
+        get() = canchas.firstOrNull { it.id == canchaId } ?: canchas.firstOrNull()
+}
+
+/**
+ * Pantalla 2 · Disponibilidad (RF-06).
+ *
+ * Una sola consulta trae las fechas permitidas, las canchas activas y sus bloques. Cambiar de cancha
+ * no vuelve a consultar: solo cambia lo que se muestra. La app no calcula nada.
+ */
+@HiltViewModel
+class DisponibilidadViewModel @Inject constructor(
+    private val disponibilidad: DisponibilidadRepository,
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow(EstadoDisponibilidad())
+    val estado: StateFlow<EstadoDisponibilidad> = _estado.asStateFlow()
+
+    /** La consulta en curso: si la persona cambia de fecha antes de que responda, se cancela. */
+    private var consulta: Job? = null
+
+    init {
+        consultar(null)
+    }
+
+    /** Vuelve a consultar la fecha que se está viendo (o hoy, si aún no hay ninguna). */
+    fun reintentar() = consultar(_estado.value.fecha)
+
+    fun cambiarFecha(fecha: LocalDate) {
+        if (fecha == _estado.value.fecha && _estado.value.error == null) return
+        consultar(fecha)
+    }
+
+    fun cambiarCancha(id: Long) = _estado.update { it.copy(canchaId = id, seleccionados = emptySet()) }
+
+    /** Marca o desmarca un bloque libre. Los ocupados no se pueden marcar. */
+    fun alternarBloque(inicio: String) = _estado.update { e ->
+        val bloque = e.cancha?.bloques?.firstOrNull { it.inicio == inicio }
+        if (bloque == null || bloque.ocupado) {
+            e
+        } else {
+            e.copy(seleccionados = if (inicio in e.seleccionados) e.seleccionados - inicio else e.seleccionados + inicio)
+        }
+    }
+
+    private fun consultar(fecha: LocalDate?) {
+        consulta?.cancel()
+        _estado.update { it.copy(cargando = true, error = null, fecha = fecha ?: it.fecha, seleccionados = emptySet()) }
+        consulta = viewModelScope.launch {
+            disponibilidad.consultar(fecha)
+                .onSuccess { d ->
+                    _estado.update { e ->
+                        e.copy(
+                            cargando = false,
+                            fecha = LocalDate.parse(d.fecha),
+                            fechasPermitidas = d.fechasPermitidas.map(LocalDate::parse),
+                            canchas = d.canchas,
+                            canchaId = e.canchaId?.takeIf { id -> d.canchas.any { it.id == id } } ?: d.canchas.firstOrNull()?.id,
+                        )
+                    }
+                }
+                .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+        }
+    }
+}
