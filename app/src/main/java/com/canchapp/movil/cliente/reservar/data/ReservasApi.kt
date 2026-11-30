@@ -18,6 +18,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
+import retrofit2.http.Query
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -86,6 +87,14 @@ data class ReservaDetalleDto(
     val datosBancarios: DatosBancariosDto,
 )
 
+/** «Mis reservas» (RF-14): una lista con su página. En las próximas siempre viene todo en la página 0. */
+@Serializable
+data class MisReservasDto(
+    val reservas: List<ReservaDetalleDto>,
+    val pagina: Int = 0,
+    val hayMas: Boolean = false,
+)
+
 /** Respuesta de subir el comprobante: la reserva queda `EN_VERIFICACION`. */
 @Serializable
 data class ComprobanteSubidoDto(val reservaId: Long, val estado: String)
@@ -97,6 +106,10 @@ object EstadosReserva {
     const val EXPIRADA = "EXPIRADA"
     const val PAGADA = "PAGADA"
     const val RECHAZADA = "RECHAZADA"
+    const val CONFIRMADA = "CONFIRMADA"
+    const val COMPLETADA = "COMPLETADA"
+    const val NO_ASISTIO = "NO_ASISTIO"
+    const val CANCELADA = "CANCELADA"
 }
 
 /** Reservas del cliente contra el backend (RF-07, RF-08). */
@@ -113,6 +126,10 @@ interface ReservasApi {
 
     @GET("reservas/en-curso")
     suspend fun enCurso(): List<ReservaDetalleDto>
+
+    /** @param vista `proximas` o `historial` */
+    @GET("reservas/mias")
+    suspend fun mias(@Query("vista") vista: String, @Query("pagina") pagina: Int): MisReservasDto
 
     /** El comprobante va en la parte `comprobante`, en JPG o PNG de hasta 5 MB; el backend lo guarda como WebP. */
     @Multipart
@@ -140,6 +157,12 @@ class ReservasRepository @Inject constructor(
 
     /** Las reservas que esperan su comprobante, para volver a pagarlas (RF-08). */
     suspend fun enCurso(): Result<List<ReservaDetalleDto>> = intentar { api.enCurso() }
+
+    /** Las reservas vigentes del cliente, de la más cercana a la más lejana (RF-14). */
+    suspend fun proximas(): Result<List<ReservaDetalleDto>> = intentar { api.mias("proximas", 0).reservas }
+
+    /** Una página del historial, de la más reciente a la más antigua (RF-14). La primera es la 0. */
+    suspend fun historial(pagina: Int): Result<MisReservasDto> = intentar { api.mias("historial", pagina) }
 
     /** @param jpg la foto ya preparada por [com.canchapp.movil.core.imagenes.PreparadorFoto] */
     suspend fun subirComprobante(id: Long, jpg: ByteArray): Result<ComprobanteSubidoDto> = intentar {
