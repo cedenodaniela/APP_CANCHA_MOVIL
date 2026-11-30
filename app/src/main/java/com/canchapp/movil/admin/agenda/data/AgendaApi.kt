@@ -1,0 +1,77 @@
+package com.canchapp.movil.admin.agenda.data
+
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.Serializable
+import retrofit2.Retrofit
+import retrofit2.create
+import retrofit2.http.GET
+import retrofit2.http.Query
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** La agenda de una fecha (RF-15): las canchas con sus reservas y bloqueos, en orden de hora. */
+@Serializable
+data class AgendaDto(val fecha: String, val canchas: List<CanchaAgendaDto>)
+
+@Serializable
+data class CanchaAgendaDto(
+    val id: Long,
+    val nombre: String,
+    val activa: Boolean = true,
+    val reservas: List<ReservaAgendaDto> = emptyList(),
+    val bloqueos: List<BloqueoAgendaDto> = emptyList(),
+)
+
+/** Una reserva del día, con el cliente y lo que hay que cobrar. `total` lo calcula el backend. */
+@Serializable
+data class ReservaAgendaDto(
+    val id: Long,
+    val inicio: String,
+    val fin: String,
+    val estado: String,
+    val metodoPago: String,
+    val total: String,
+    val cliente: String,
+    val telefono: String? = null,
+)
+
+@Serializable
+data class BloqueoAgendaDto(val id: Long, val inicio: String, val fin: String, val motivo: String)
+
+/** Agenda del día contra el backend (RF-15). Solo el administrador. */
+interface AgendaApi {
+
+    @GET("agenda")
+    suspend fun agenda(@Query("fecha") fecha: String?): AgendaDto
+}
+
+/** Agenda del día (RF-15). La app no filtra ni ordena: muestra la agenda como la arma el backend. */
+@Singleton
+class AgendaRepository @Inject constructor(
+    private val api: AgendaApi,
+) {
+
+    /** @param fecha `null` para hoy (en la zona del complejo, la decide el backend) */
+    suspend fun agenda(fecha: LocalDate?): Result<AgendaDto> =
+        try {
+            Result.success(api.agenda(fecha?.toString()))
+        } catch (cancelada: CancellationException) {
+            throw cancelada
+        } catch (error: Exception) {
+            Result.failure(error)
+        }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object ModuloAgenda {
+
+    @Provides
+    @Singleton
+    fun agendaApi(retrofit: Retrofit): AgendaApi = retrofit.create()
+}

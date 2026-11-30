@@ -35,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,13 +49,10 @@ import com.canchapp.movil.cliente.reservar.data.EstadosReserva
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
+import com.canchapp.movil.ui.componentes.estadoReservaVisible
 import com.canchapp.movil.ui.componentes.textoDe
-import com.canchapp.movil.ui.theme.Azul
 import com.canchapp.movil.ui.theme.CanchAppTheme
-import com.canchapp.movil.ui.theme.Naranja
-import com.canchapp.movil.ui.theme.Rojo
 import com.canchapp.movil.ui.theme.TextoSuave
-import com.canchapp.movil.ui.theme.Verde
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -267,7 +263,7 @@ private fun Lista(estado: EstadoMisReservas, acciones: AccionesMisReservas) {
 /** Una reserva con su estado en texto y en color (nunca solo color). */
 @Composable
 private fun Tarjeta(r: ReservaDetalleDto, proxima: Boolean, alAbrir: () -> Unit) {
-    val (estadoTexto, color) = estadoVisible(r.estado)
+    val estado = estadoReservaVisible(r.estado)
     OutlinedCard(
         onClick = alAbrir,
         modifier = Modifier
@@ -282,7 +278,8 @@ private fun Tarjeta(r: ReservaDetalleDto, proxima: Boolean, alAbrir: () -> Unit)
                     color = MaterialTheme.colorScheme.primary)
             }
             Text("${fecha(r.fecha, proxima)} · ${r.inicio} – ${r.fin}", style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(estadoTexto), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = color)
+            Text(stringResource(estado.texto), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                color = estado.color)
             if (r.estado == EstadosReserva.PENDIENTE_COMPROBANTE) {
                 hora(r.venceComprobanteEn)?.let {
                     Text(stringResource(R.string.texto_vence_comprobante, it), style = MaterialTheme.typography.bodySmall, color = TextoSuave)
@@ -293,20 +290,6 @@ private fun Tarjeta(r: ReservaDetalleDto, proxima: Boolean, alAbrir: () -> Unit)
             }
         }
     }
-}
-
-/** El texto y el color de cada estado, con la paleta institucional (AGENTS.md §6). */
-private fun estadoVisible(estado: String): Pair<Int, Color> = when (estado) {
-    EstadosReserva.PENDIENTE_COMPROBANTE -> R.string.estado_pendiente_comprobante to Naranja
-    EstadosReserva.EN_VERIFICACION -> R.string.estado_en_verificacion to Azul
-    EstadosReserva.CONFIRMADA -> R.string.estado_confirmada to Verde
-    EstadosReserva.PAGADA -> R.string.estado_pagada to Verde
-    EstadosReserva.COMPLETADA -> R.string.estado_completada to TextoSuave
-    EstadosReserva.EXPIRADA -> R.string.estado_expirada to Rojo
-    EstadosReserva.RECHAZADA -> R.string.estado_rechazada to Rojo
-    EstadosReserva.NO_ASISTIO -> R.string.estado_no_asistio to Rojo
-    EstadosReserva.CANCELADA -> R.string.estado_cancelada to TextoSuave
-    else -> R.string.estado_desconocido to TextoSuave
 }
 
 /** «Hoy», «Mañana» o «dom 30/11» para las próximas; con el año en el historial. Es solo formato. */

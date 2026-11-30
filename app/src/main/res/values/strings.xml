@@ -249,6 +249,18 @@
     <string name="estado_cancelada">Cancelada</string>
     <string name="estado_desconocido">Sin estado</string>
 
+    <!-- Agenda del día del administrador (pantalla 7, RF-15) -->
+    <string name="accion_actualizar">Actualizar</string>
+    <string name="accion_cerrar">Cerrar</string>
+    <string name="accion_dia_anterior">Día anterior</string>
+    <string name="accion_dia_siguiente">Día siguiente</string>
+    <string name="accion_ir_a_hoy">Ir a hoy</string>
+    <string name="agenda_sin_reservas">Sin reservas este día.</string>
+    <string name="agenda_bloqueado">%1$s – %2$s · Bloqueado: %3$s</string>
+    <string name="agenda_telefono">Teléfono: %1$s</string>
+    <string name="pago_efectivo">Efectivo</string>
+    <string name="pago_saldo">Saldo a favor</string>
+
     <!-- Mis reservas (pantalla 5, RF-14) -->
     <string name="titulo_mis_reservas">Mis reservas</string>
     <string name="pestana_proximas">Próximas</string>
