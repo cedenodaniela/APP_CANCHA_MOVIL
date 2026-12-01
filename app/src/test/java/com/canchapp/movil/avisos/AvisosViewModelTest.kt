@@ -111,4 +111,20 @@ class AvisosViewModelTest {
         repositorio.olvidar()
         assertEquals(0L, repositorio.noLeidos.value)
     }
+
+    @Test
+    fun `dados avisos en pantalla, cuando falla deslizar para actualizar, entonces la lista sigue y se avisa arriba`() = runTest(despachador) {
+        coEvery { api.avisos(0, 20) } returns PaginaAvisosDto(listOf(aviso(3)), 0, 20, total = 1, noLeidos = 1)
+        val viewModel = AvisosViewModel(repositorio)
+        advanceUntilIdle()
+        coEvery { api.avisos(0, 20) } throws IOException("sin red")
+
+        viewModel.refrescar()
+        advanceUntilIdle()
+
+        assertEquals(listOf(3L), viewModel.estado.value.avisos.map { it.id })
+        assertFalse(viewModel.estado.value.refrescando)
+        assertNotNull(viewModel.estado.value.errorAccion)
+        assertEquals(null, viewModel.estado.value.error)
+    }
 }
