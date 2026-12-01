@@ -20,6 +20,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.canchapp.movil.admin.agenda.AgendaScreen
 import com.canchapp.movil.admin.ajustes.AjustesScreen
+import com.canchapp.movil.admin.reportes.ReportesScreen
 import com.canchapp.movil.admin.canchas.CanchaFormularioScreen
 import com.canchapp.movil.admin.comprobantes.ComprobantesScreen
 import com.canchapp.movil.admin.canchas.CanchasScreen
@@ -117,6 +118,7 @@ fun CanchAppNavHost(
             SeccionAdministrador.AGENDA -> Destino.Agenda
             SeccionAdministrador.COMPROBANTES -> Destino.Comprobantes
             SeccionAdministrador.CANCHAS -> Destino.Canchas
+            SeccionAdministrador.REPORTES -> Destino.Reportes
             SeccionAdministrador.AJUSTES -> Destino.Ajustes
         }
         if (destino == Destino.Agenda) {
@@ -278,6 +280,11 @@ fun CanchAppNavHost(
                 alVolver = { navController.popBackStack() },
                 alGuardada = { navController.popBackStack() },
             )
+        }
+        composable<Destino.Reportes> {
+            MenuAdministrador(SeccionAdministrador.REPORTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+                ReportesScreen(alAbrirMenu = abrirMenu)
+            }
         }
         composable<Destino.Ajustes> {
             MenuAdministrador(SeccionAdministrador.AJUSTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->

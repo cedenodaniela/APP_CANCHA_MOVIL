@@ -47,6 +47,7 @@ enum class SeccionAdministrador(@StringRes val titulo: Int, @DrawableRes val ico
     AGENDA(R.string.menu_agenda, R.drawable.ic_agenda),
     COMPROBANTES(R.string.menu_comprobantes, R.drawable.ic_comprobante),
     CANCHAS(R.string.menu_canchas, R.drawable.ic_cancha),
+    REPORTES(R.string.menu_reportes, R.drawable.ic_reporte),
     AJUSTES(R.string.menu_ajustes, R.drawable.ic_ajustes),
 }
 
@@ -57,8 +58,8 @@ object EtiquetasMenu {
 }
 
 /**
- * Menú lateral (hamburguesa) del administrador: Agenda, Comprobantes, Canchas, Ajustes del complejo
- * y Salir.
+ * Menú lateral (hamburguesa) del administrador: Agenda, Comprobantes, Canchas, Reportes, Ajustes del
+ * complejo y Salir.
  *
  * Envuelve una pantalla principal y le pasa `abrirMenu` para el ícono ☰ de su barra superior.
  * «Salir» pide confirmación antes de cerrar la sesión.

@@ -54,6 +54,10 @@ sealed interface Destino {
     @Serializable
     data class CanchaFormulario(val id: Long = 0) : Destino
 
+    /** Pantalla 11 · Reportes del administrador (RF-17). */
+    @Serializable
+    data object Reportes : Destino
+
     /** Pantalla 7 · Agenda del día del administrador (RF-15). */
     @Serializable
     data object Agenda : Destino
