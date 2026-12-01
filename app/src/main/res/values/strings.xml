@@ -348,6 +348,7 @@
     <string name="menu_canchas">Canchas</string>
     <string name="menu_ajustes">Ajustes del complejo</string>
     <string name="menu_reportes">Reportes</string>
+    <string name="menu_avisos">Avisos</string>
     <string name="menu_salir">Salir</string>
     <string name="rol_administrador">Administrador</string>
     <string name="titulo_cerrar_sesion">¿Cerrar sesión?</string>
@@ -364,6 +365,21 @@
     <!-- Mensajes de respaldo cuando el backend no envía {codigo, mensaje} -->
     <string name="error_sin_conexion">No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="error_inesperado">Ocurrió un error inesperado. Inténtalo de nuevo.</string>
+    <!-- Pantalla 6 · Avisos y notificaciones push (RF-16) -->
+    <string name="titulo_avisos">Avisos</string>
+    <string name="accion_marcar_todos_leidos">Marcar leídos</string>
+    <string name="avisos_vacio">No tienes avisos</string>
+    <string name="avisos_vacio_ayuda">Aquí verás los avisos de tus reservas y pagos.</string>
+    <string name="aviso_nuevo">Nuevo</string>
+    <string name="accion_ver_anteriores">Ver anteriores</string>
+    <string name="texto_cargando">Cargando…</string>
+    <string name="canal_avisos">Avisos de reservas</string>
+    <string name="canal_avisos_descripcion">Pagos, recordatorios del partido y cambios en tus reservas.</string>
+    <plurals name="avisos_no_leidos">
+        <item quantity="one">%d aviso sin leer</item>
+        <item quantity="other">%d avisos sin leer</item>
+    </plurals>
+
     <!-- Pantalla 11 · Reportes (RF-17) -->
     <string name="titulo_reportes">Reportes</string>
     <string name="periodo_hoy">Hoy</string>

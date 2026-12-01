@@ -48,6 +48,7 @@ enum class SeccionAdministrador(@StringRes val titulo: Int, @DrawableRes val ico
     COMPROBANTES(R.string.menu_comprobantes, R.drawable.ic_comprobante),
     CANCHAS(R.string.menu_canchas, R.drawable.ic_cancha),
     REPORTES(R.string.menu_reportes, R.drawable.ic_reporte),
+    AVISOS(R.string.menu_avisos, R.drawable.ic_campana),
     AJUSTES(R.string.menu_ajustes, R.drawable.ic_ajustes),
 }
 
@@ -58,8 +59,8 @@ object EtiquetasMenu {
 }
 
 /**
- * Menú lateral (hamburguesa) del administrador: Agenda, Comprobantes, Canchas, Reportes, Ajustes del
- * complejo y Salir.
+ * Menú lateral (hamburguesa) del administrador: Agenda, Comprobantes, Canchas, Reportes, Avisos (con los
+ * que faltan por leer), Ajustes del complejo y Salir.
  *
  * Envuelve una pantalla principal y le pasa `abrirMenu` para el ícono ☰ de su barra superior.
  * «Salir» pide confirmación antes de cerrar la sesión.
@@ -73,6 +74,7 @@ fun MenuAdministrador(
     nombre: String,
     alIrA: (SeccionAdministrador) -> Unit,
     alSalir: () -> Unit,
+    noLeidos: Long = 0,
     contenido: @Composable (abrirMenu: () -> Unit) -> Unit,
 ) {
     val cajon = rememberDrawerState(DrawerValue.Closed)
@@ -85,6 +87,7 @@ fun MenuAdministrador(
             ContenidoMenu(
                 actual = actual,
                 nombre = nombre,
+                noLeidos = noLeidos,
                 alElegir = { seccion ->
                     alcance.launch { cajon.close() }
                     if (seccion != actual) alIrA(seccion)
@@ -117,6 +120,7 @@ fun ContenidoMenu(
     nombre: String,
     alElegir: (SeccionAdministrador) -> Unit,
     alSalir: () -> Unit,
+    noLeidos: Long = 0,
 ) {
     ModalDrawerSheet(modifier = Modifier.widthIn(max = 320.dp)) {
         // Cabecera con la franja verde institucional y el logo, como las pantallas de acceso.
@@ -147,6 +151,11 @@ fun ContenidoMenu(
                 icon = { Icon(painterResource(seccion.icono), contentDescription = null) },
                 selected = seccion == actual,
                 onClick = { alElegir(seccion) },
+                badge = if (seccion == SeccionAdministrador.AVISOS && noLeidos > 0) {
+                    { Text(if (noLeidos > 99) "99+" else noLeidos.toString(), fontWeight = FontWeight.SemiBold) }
+                } else {
+                    null
+                },
                 modifier = Modifier
                     .padding(NavigationDrawerItemDefaults.ItemPadding)
                     .testTag(EtiquetasMenu.seccion(seccion)),
