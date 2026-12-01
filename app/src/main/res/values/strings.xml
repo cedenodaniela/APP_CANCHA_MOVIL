@@ -347,6 +347,7 @@
     <string name="menu_comprobantes">Comprobantes</string>
     <string name="menu_canchas">Canchas</string>
     <string name="menu_ajustes">Ajustes del complejo</string>
+    <string name="menu_reportes">Reportes</string>
     <string name="menu_salir">Salir</string>
     <string name="rol_administrador">Administrador</string>
     <string name="titulo_cerrar_sesion">¿Cerrar sesión?</string>
@@ -363,4 +364,37 @@
     <!-- Mensajes de respaldo cuando el backend no envía {codigo, mensaje} -->
     <string name="error_sin_conexion">No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="error_inesperado">Ocurrió un error inesperado. Inténtalo de nuevo.</string>
+    <!-- Pantalla 11 · Reportes (RF-17) -->
+    <string name="titulo_reportes">Reportes</string>
+    <string name="periodo_hoy">Hoy</string>
+    <string name="periodo_siete_dias">Últimos 7 días</string>
+    <string name="periodo_este_mes">Este mes</string>
+    <string name="periodo_mes_anterior">Mes anterior</string>
+    <string name="reporte_rango">Del %1$s al %2$s</string>
+    <string name="reporte_ocupacion">Ocupación</string>
+    <string name="reporte_porcentaje">%1$s %%</string>
+    <string name="reporte_horas">%1$s h reservadas de %2$s h disponibles</string>
+    <string name="reporte_ingresos">Ingresos</string>
+    <string name="reporte_dinero">$%1$s</string>
+    <string name="reporte_cobrado">Cobrado en transferencias y efectivo</string>
+    <string name="reporte_transferencias">Transferencias</string>
+    <string name="reporte_efectivo">Efectivo</string>
+    <string name="reporte_saldo_aplicado">Saldo a favor aplicado</string>
+    <string name="reporte_saldo_aplicado_ayuda">No es dinero nuevo: es saldo de cancelaciones anteriores. No se suma a lo cobrado.</string>
+    <string name="reporte_reservas">Reservas</string>
+    <string name="reporte_pagadas">Pagadas</string>
+    <string name="reporte_canceladas">Canceladas</string>
+    <string name="reporte_saldo_cancelaciones">Se acreditaron $%1$s de saldo a favor por cancelaciones.</string>
+    <string name="reporte_expiradas">Expiradas</string>
+    <string name="reporte_rechazadas">Rechazadas</string>
+    <string name="reporte_inasistencias">No asistió</string>
+    <string name="reporte_por_dia">Por día</string>
+    <string name="reporte_dia">%1$s h · $%2$s</string>
+    <string name="reporte_franja">De %1$s a %2$s</string>
+    <string name="reporte_franja_detalle">De %1$s a %2$s: %3$s %%</string>
+    <string name="reporte_clientes_inasistencias">Clientes que no asistieron</string>
+    <plurals name="reporte_veces">
+        <item quantity="one">%d vez</item>
+        <item quantity="other">%d veces</item>
+    </plurals>
 </resources>
