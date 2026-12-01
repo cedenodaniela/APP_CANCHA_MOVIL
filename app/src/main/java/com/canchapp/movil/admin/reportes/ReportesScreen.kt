@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -48,7 +49,9 @@ import com.canchapp.movil.admin.reportes.data.OcupacionCanchaDto
 import com.canchapp.movil.admin.reportes.data.OcupacionDto
 import com.canchapp.movil.admin.reportes.data.OcupacionFranjaDto
 import com.canchapp.movil.admin.reportes.data.ReporteDto
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.Borde
@@ -62,7 +65,6 @@ import java.util.Locale
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasReportes {
-    const val ACTUALIZAR = "reportes_actualizar"
     const val REINTENTAR = "reportes_reintentar"
     fun periodo(p: Periodo) = "reportes_periodo_${p.name}"
 }
@@ -80,7 +82,8 @@ private val FORMATO_DIA = DateTimeFormatter.ofPattern("EEE d MMM", LOCALE_EC)
 @Composable
 fun ReportesScreen(alAbrirMenu: () -> Unit, viewModel: ReportesViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    ReportesContenido(estado, alAbrirMenu, viewModel::elegir, viewModel::recargar)
+    AlVolverAPantalla(viewModel::alVolver)
+    ReportesContenido(estado, alAbrirMenu, viewModel::elegir, viewModel::recargar, viewModel::refrescar)
 }
 
 /** Reportes sin estado propio: se prueba y se previsualiza con cualquier [EstadoReportes]. */
@@ -90,18 +93,14 @@ fun ReportesContenido(
     estado: EstadoReportes,
     alAbrirMenu: () -> Unit = {},
     alElegir: (Periodo) -> Unit = {},
-    alActualizar: () -> Unit = {},
+    alReintentar: () -> Unit = {},
+    alRefrescar: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.titulo_reportes)) },
                 navigationIcon = { BotonMenu(alAbrirMenu) },
-                actions = {
-                    TextButton(onClick = alActualizar, modifier = Modifier.testTag(EtiquetasReportes.ACTUALIZAR)) {
-                        Text(stringResource(R.string.accion_actualizar), color = MaterialTheme.colorScheme.onPrimary)
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -118,6 +117,7 @@ fun ReportesContenido(
         ) {
             SelectorPeriodo(estado, alElegir)
             val reporte = estado.reporte
+            DeslizarParaActualizar(estado.refrescando, alRefrescar, Modifier.fillMaxSize()) {
             when {
                 estado.cargando && reporte == null -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
                     CircularProgressIndicator()
@@ -125,12 +125,13 @@ fun ReportesContenido(
                 estado.error != null -> Column(
                     Modifier
                         .widthIn(max = 560.dp)
+                        .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Aviso(textoDe(estado.error))
                     OutlinedButton(
-                        onClick = alActualizar,
+                        onClick = alReintentar,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -138,6 +139,7 @@ fun ReportesContenido(
                     ) { Text(stringResource(R.string.accion_reintentar)) }
                 }
                 reporte != null -> Reporte(reporte, estado.cargando)
+            }
             }
         }
     }

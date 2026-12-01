@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.admin.agenda.data.AgendaDto
 import com.canchapp.movil.admin.agenda.data.AgendaRepository
 import com.canchapp.movil.admin.agenda.data.ReservaAgendaDto
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -34,6 +36,8 @@ data class EstadoAgenda(
     val errorCobro: MensajeError? = null,
     /** Lo último que se registró, para el aviso de éxito. */
     val ultimoCobro: Cobro? = null,
+    /** Se está actualizando por el gesto de deslizar. */
+    val refrescando: Boolean = false,
 )
 
 /** Lo que el administrador registró de una reserva en efectivo (RF-10). */
@@ -55,12 +59,23 @@ class AgendaViewModel @Inject constructor(
 
     /** Si se cambia de día antes de que responda, la consulta anterior se cancela. */
     private var consulta: Job? = null
+    private val marca = MarcaDeCarga()
 
     init {
         consultar(null)
     }
 
     fun recargar() = consultar(_estado.value.fecha)
+
+    /** Deslizar hacia abajo para actualizar. */
+    fun refrescar() = consultar(_estado.value.fecha, ModoCarga.DESLIZAR)
+
+    /** Al volver a la pantalla: recarga sin mostrar nada, salvo que esté cargando o acabe de cargar. */
+    fun alVolver() {
+        val e = _estado.value
+        if (e.cargando || e.refrescando || e.cobrando || marca.reciente()) return
+        consultar(e.fecha, ModoCarga.SILENCIOSA)
+    }
 
     fun hoy() = consultar(null)
 
@@ -92,13 +107,35 @@ class AgendaViewModel @Inject constructor(
         }
     }
 
-    private fun consultar(fecha: LocalDate?) {
+    /**
+     * Cambiar de día cierra el detalle abierto; actualizar el mismo día ([ModoCarga.DESLIZAR] o
+     * [ModoCarga.SILENCIOSA]) lo deja como está.
+     */
+    private fun consultar(fecha: LocalDate?, modo: ModoCarga = ModoCarga.COMPLETA) {
         consulta?.cancel()
-        _estado.update { it.copy(cargando = true, error = null, fecha = fecha ?: it.fecha, seleccionada = null, errorCobro = null) }
+        _estado.update {
+            when (modo) {
+                ModoCarga.COMPLETA ->
+                    it.copy(cargando = true, refrescando = false, error = null, fecha = fecha ?: it.fecha, seleccionada = null, errorCobro = null)
+                ModoCarga.DESLIZAR -> it.copy(refrescando = true)
+                ModoCarga.SILENCIOSA -> it
+            }
+        }
         consulta = viewModelScope.launch {
             agenda.agenda(fecha)
-                .onSuccess { a -> _estado.update { it.copy(cargando = false, agenda = a, fecha = LocalDate.parse(a.fecha)) } }
-                .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+                .onSuccess { a ->
+                    marca.marcar()
+                    _estado.update { it.copy(cargando = false, refrescando = false, error = null, agenda = a, fecha = LocalDate.parse(a.fecha)) }
+                }
+                .onFailure { falla ->
+                    _estado.update {
+                        if (modo == ModoCarga.COMPLETA || it.agenda == null) {
+                            it.copy(cargando = false, refrescando = false, error = falla.aMensajeError())
+                        } else {
+                            it.copy(refrescando = false)
+                        }
+                    }
+                }
         }
     }
 }

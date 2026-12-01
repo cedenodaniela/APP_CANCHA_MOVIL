@@ -55,6 +55,8 @@ import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.Borde
@@ -87,6 +89,8 @@ data class AccionesDisponibilidad(
     val alCambiarCancha: (Long) -> Unit = {},
     val alTocarBloque: (String) -> Unit = {},
     val alReintentar: () -> Unit = {},
+    /** Deslizar hacia abajo para actualizar. */
+    val alRefrescar: () -> Unit = {},
     val alContinuar: () -> Unit = {},
     val alPagar: (reservaId: Long) -> Unit = {},
 )
@@ -113,18 +117,11 @@ fun DisponibilidadScreen(
     alSalir: () -> Unit,
     alContinuar: (canchaId: Long, fecha: String, bloques: List<String>) -> Unit,
     alPagar: (reservaId: Long) -> Unit,
-    recargar: Boolean = false,
-    alRecargar: () -> Unit = {},
     viewModel: DisponibilidadViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    // Al volver de la confirmación (horario tomado o reserva creada) la grilla se vuelve a consultar.
-    LaunchedEffect(recargar) {
-        if (recargar) {
-            viewModel.reintentar()
-            alRecargar()
-        }
-    }
+    // Al volver (de la confirmación, del pago, de otra sección o del fondo) la grilla se vuelve a consultar.
+    AlVolverAPantalla(viewModel::alVolver)
     DisponibilidadContenido(
         estado = estado,
         acciones = AccionesDisponibilidad(
@@ -133,6 +130,7 @@ fun DisponibilidadScreen(
             alCambiarCancha = viewModel::cambiarCancha,
             alTocarBloque = viewModel::alternarBloque,
             alReintentar = viewModel::reintentar,
+            alRefrescar = viewModel::refrescar,
             alPagar = alPagar,
             alContinuar = {
                 val cancha = estado.cancha
@@ -194,11 +192,12 @@ fun DisponibilidadContenido(estado: EstadoDisponibilidad, acciones: AccionesDisp
             }
         },
     ) { relleno ->
-        Box(
+        DeslizarParaActualizar(
+            refrescando = estado.refrescando,
+            alRefrescar = acciones.alRefrescar,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(relleno),
-            contentAlignment = Alignment.TopCenter,
         ) {
             // Sin fechas todavía no hay nada que mostrar: la primera consulta ocupa toda la pantalla.
             if (estado.fechasPermitidas.isEmpty()) {

@@ -190,4 +190,49 @@ class DisponibilidadViewModelTest {
         assertNull(viewModel.estado.value.error)
         assertEquals(hoy, viewModel.estado.value.fecha)
     }
+
+    @Test
+    fun `dados dos bloques elegidos, cuando se desliza para actualizar y otro cliente tomó uno, entonces solo queda el libre`() = runTest(despachador) {
+        val a = BloqueDisponibleDto("10:00", "10:30", false, "10.00")
+        val b = BloqueDisponibleDto("10:30", "11:00", false, "10.00")
+        coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, a, b)))
+        coEvery { repositorio.consultar(hoy) } returns Result.success(respuesta(hoy, cancha(1, a, b.copy(ocupado = true))))
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
+        advanceUntilIdle()
+        viewModel.alternarBloque("10:00")
+        viewModel.alternarBloque("10:30")
+
+        viewModel.refrescar()
+        assertTrue(viewModel.estado.value.refrescando)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.estado.value.refrescando)
+        assertEquals(setOf("10:00"), viewModel.estado.value.seleccionados)
+    }
+
+    @Test
+    fun `dada la grilla cargada, cuando falla deslizar para actualizar, entonces la grilla sigue y no aparece el error`() = runTest(despachador) {
+        coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre)))
+        coEvery { repositorio.consultar(hoy) } returns Result.failure(java.io.IOException("sin red"))
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
+        advanceUntilIdle()
+
+        viewModel.refrescar()
+        advanceUntilIdle()
+
+        assertNull(viewModel.estado.value.error)
+        assertEquals(listOf(libre), viewModel.estado.value.cancha?.bloques)
+    }
+
+    @Test
+    fun `dada la grilla recién cargada, cuando la pantalla vuelve a verse, entonces no se consulta otra vez`() = runTest(despachador) {
+        coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, libre)))
+        val viewModel = DisponibilidadViewModel(repositorio, reservas)
+        advanceUntilIdle()
+
+        viewModel.alVolver()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { repositorio.consultar(hoy) }
+    }
 }

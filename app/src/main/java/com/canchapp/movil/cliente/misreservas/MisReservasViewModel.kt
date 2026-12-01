@@ -5,13 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.cliente.reservar.data.SaldoDto
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,7 +51,12 @@ data class EstadoMisReservas(
     val proximas: ListaReservas = ListaReservas(),
     val historial: ListaReservas = ListaReservas(),
     val saldo: EstadoSaldo = EstadoSaldo(),
+    /** Se está actualizando por el gesto de deslizar. */
+    val refrescando: Boolean = false,
 ) {
+    /** Alguna lista se está pidiendo. */
+    val ocupada: Boolean
+        get() = refrescando || proximas.cargando || historial.cargando || saldo.cargando
     val actual: ListaReservas
         get() = if (pestana == PestanaMisReservas.PROXIMAS) proximas else historial
 }
@@ -66,9 +75,10 @@ class MisReservasViewModel @Inject constructor(
     private val _estado = MutableStateFlow(EstadoMisReservas())
     val estado: StateFlow<EstadoMisReservas> = _estado.asStateFlow()
 
+    private val marca = MarcaDeCarga()
+
     init {
-        cargarProximas()
-        cargarSaldo()
+        recargarTodo(ModoCarga.COMPLETA)
     }
 
     fun elegir(pestana: PestanaMisReservas) {
@@ -76,12 +86,39 @@ class MisReservasViewModel @Inject constructor(
         if (pestana == PestanaMisReservas.HISTORIAL && !_estado.value.historial.cargada) cargarHistorial()
     }
 
-    /** Vuelve a pedir las listas que ya se cargaron (por ejemplo, al volver de pagar una reserva). */
+    /** Vuelve a pedir las listas que ya se cargaron. */
     fun recargar() {
-        cargarProximas()
-        cargarSaldo()
-        if (_estado.value.historial.cargada) cargarHistorial()
+        recargarTodo(ModoCarga.COMPLETA)
     }
+
+    /** Deslizar hacia abajo para actualizar. */
+    fun refrescar() {
+        if (_estado.value.refrescando) return
+        _estado.update { it.copy(refrescando = true) }
+        recargarTodo(ModoCarga.DESLIZAR)
+    }
+
+    /** Al volver a la pantalla (por ejemplo, después de pagar o cancelar): recarga sin mostrar nada. */
+    fun alVolver() {
+        if (_estado.value.ocupada || marca.reciente()) return
+        recargarTodo(ModoCarga.SILENCIOSA)
+    }
+
+    /** Próximas, saldo y, si ya se abrió, el historial; al terminar las tres se apaga el indicador. */
+    private fun recargarTodo(modo: ModoCarga) {
+        viewModelScope.launch {
+            listOfNotNull(
+                cargarProximas(modo),
+                cargarSaldo(modo),
+                if (_estado.value.historial.cargada) cargarHistorial(modo) else null,
+            ).joinAll()
+            marca.marcar()
+            _estado.update { it.copy(refrescando = false) }
+        }
+    }
+
+    /** Si ya hay datos, una actualización fallida al volver no los tapa con un error. */
+    private fun silenciar(modo: ModoCarga, hayDatos: Boolean) = modo == ModoCarga.SILENCIOSA && hayDatos
 
     /** Reintenta la pestaña que se está viendo. */
     fun reintentar() = when (_estado.value.pestana) {
@@ -91,12 +128,19 @@ class MisReservasViewModel @Inject constructor(
     }
 
     /** El saldo se muestra arriba y en su pestaña; cancelar una reserva pagada lo cambia (RF-12). */
-    private fun cargarSaldo() {
-        _estado.update { it.copy(saldo = it.saldo.copy(cargando = it.saldo.saldo == null, error = null)) }
-        viewModelScope.launch {
+    private fun cargarSaldo(modo: ModoCarga = ModoCarga.COMPLETA): Job {
+        if (modo == ModoCarga.COMPLETA) {
+            _estado.update { it.copy(saldo = it.saldo.copy(cargando = it.saldo.saldo == null, error = null)) }
+        }
+        return viewModelScope.launch {
             reservas.saldo()
                 .onSuccess { s -> _estado.update { it.copy(saldo = EstadoSaldo(saldo = s)) } }
-                .onFailure { falla -> _estado.update { it.copy(saldo = it.saldo.copy(cargando = false, error = falla.aMensajeError())) } }
+                .onFailure { falla ->
+                    _estado.update {
+                        if (silenciar(modo, it.saldo.saldo != null)) it
+                        else it.copy(saldo = it.saldo.copy(cargando = false, error = falla.aMensajeError()))
+                    }
+                }
         }
     }
 
@@ -119,23 +163,30 @@ class MisReservasViewModel @Inject constructor(
         }
     }
 
-    private fun cargarProximas() {
-        _estado.update { it.copy(proximas = it.proximas.copy(cargando = !it.proximas.cargada, error = null)) }
-        viewModelScope.launch {
+    private fun cargarProximas(modo: ModoCarga = ModoCarga.COMPLETA): Job {
+        if (modo == ModoCarga.COMPLETA) {
+            _estado.update { it.copy(proximas = it.proximas.copy(cargando = !it.proximas.cargada, error = null)) }
+        }
+        return viewModelScope.launch {
             reservas.proximas()
                 .onSuccess { lista ->
                     _estado.update { it.copy(proximas = ListaReservas(cargada = true, reservas = lista)) }
                 }
                 .onFailure { falla ->
-                    _estado.update { it.copy(proximas = it.proximas.copy(cargando = false, error = falla.aMensajeError())) }
+                    _estado.update {
+                        if (silenciar(modo, it.proximas.cargada)) it
+                        else it.copy(proximas = it.proximas.copy(cargando = false, error = falla.aMensajeError()))
+                    }
                 }
         }
     }
 
     /** Siempre desde la primera página: al recargar, el historial vuelve a empezar. */
-    private fun cargarHistorial() {
-        _estado.update { it.copy(historial = it.historial.copy(cargando = !it.historial.cargada, error = null)) }
-        viewModelScope.launch {
+    private fun cargarHistorial(modo: ModoCarga = ModoCarga.COMPLETA): Job {
+        if (modo == ModoCarga.COMPLETA) {
+            _estado.update { it.copy(historial = it.historial.copy(cargando = !it.historial.cargada, error = null)) }
+        }
+        return viewModelScope.launch {
             reservas.historial(0)
                 .onSuccess { p ->
                     _estado.update {
@@ -143,7 +194,10 @@ class MisReservasViewModel @Inject constructor(
                     }
                 }
                 .onFailure { falla ->
-                    _estado.update { it.copy(historial = it.historial.copy(cargando = false, error = falla.aMensajeError())) }
+                    _estado.update {
+                        if (silenciar(modo, it.historial.cargada)) it
+                        else it.copy(historial = it.historial.copy(cargando = false, error = falla.aMensajeError()))
+                    }
                 }
         }
     }

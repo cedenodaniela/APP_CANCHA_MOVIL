@@ -6,7 +6,9 @@ import com.canchapp.movil.cliente.reservar.data.CanchaDisponibleDto
 import com.canchapp.movil.cliente.reservar.data.DisponibilidadRepository
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.cliente.reservar.data.ReservasRepository
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -30,6 +32,8 @@ data class EstadoDisponibilidad(
     val seleccionados: Set<String> = emptySet(),
     /** Reservas del cliente que esperan su comprobante, para volver a pagarlas (RF-08). */
     val enCurso: List<ReservaDetalleDto> = emptyList(),
+    /** Se está actualizando por el gesto de deslizar. */
+    val refrescando: Boolean = false,
 ) {
     /** La cancha que se está viendo: la elegida o, si ya no está, la primera. */
     val cancha: CanchaDisponibleDto?
@@ -53,6 +57,7 @@ class DisponibilidadViewModel @Inject constructor(
 
     /** La consulta en curso: si la persona cambia de fecha antes de que responda, se cancela. */
     private var consulta: Job? = null
+    private val marca = MarcaDeCarga()
 
     init {
         consultar(null)
@@ -62,6 +67,24 @@ class DisponibilidadViewModel @Inject constructor(
     /** Vuelve a consultar la fecha que se está viendo (o hoy, si aún no hay ninguna) y las reservas en curso. */
     fun reintentar() {
         consultar(_estado.value.fecha)
+        cargarEnCurso()
+    }
+
+    /** Deslizar hacia abajo para actualizar: la misma fecha, sin perder los bloques elegidos que sigan libres. */
+    fun refrescar() {
+        if (_estado.value.fechasPermitidas.isEmpty()) return reintentar()
+        consultar(_estado.value.fecha, ModoCarga.DESLIZAR)
+        cargarEnCurso()
+    }
+
+    /**
+     * Al volver a la pantalla (de confirmar, de pagar, de otra sección o del fondo): recarga sin mostrar
+     * nada, salvo que esté cargando o acabe de cargar.
+     */
+    fun alVolver() {
+        val e = _estado.value
+        if (e.cargando || e.refrescando || marca.reciente()) return
+        consultar(e.fecha, ModoCarga.SILENCIOSA)
         cargarEnCurso()
     }
 
@@ -92,23 +115,49 @@ class DisponibilidadViewModel @Inject constructor(
         }
     }
 
-    private fun consultar(fecha: LocalDate?) {
+    /**
+     * Cambiar de fecha borra los bloques elegidos. Actualizar la misma fecha ([ModoCarga.DESLIZAR] o
+     * [ModoCarga.SILENCIOSA]) conserva los que sigan libres: si otro cliente tomó uno, ese se desmarca.
+     */
+    private fun consultar(fecha: LocalDate?, modo: ModoCarga = ModoCarga.COMPLETA) {
         consulta?.cancel()
-        _estado.update { it.copy(cargando = true, error = null, fecha = fecha ?: it.fecha, seleccionados = emptySet()) }
+        _estado.update {
+            when (modo) {
+                ModoCarga.COMPLETA ->
+                    it.copy(cargando = true, refrescando = false, error = null, fecha = fecha ?: it.fecha, seleccionados = emptySet())
+                ModoCarga.DESLIZAR -> it.copy(refrescando = true)
+                ModoCarga.SILENCIOSA -> it
+            }
+        }
         consulta = viewModelScope.launch {
             disponibilidad.consultar(fecha)
                 .onSuccess { d ->
+                    marca.marcar()
                     _estado.update { e ->
+                        val canchaId = e.canchaId?.takeIf { id -> d.canchas.any { it.id == id } } ?: d.canchas.firstOrNull()?.id
+                        val libres = d.canchas.firstOrNull { it.id == canchaId }?.bloques.orEmpty()
+                            .filter { !it.ocupado }.map { it.inicio }.toSet()
                         e.copy(
                             cargando = false,
+                            refrescando = false,
+                            error = null,
                             fecha = LocalDate.parse(d.fecha),
                             fechasPermitidas = d.fechasPermitidas.map(LocalDate::parse),
                             canchas = d.canchas,
-                            canchaId = e.canchaId?.takeIf { id -> d.canchas.any { it.id == id } } ?: d.canchas.firstOrNull()?.id,
+                            canchaId = canchaId,
+                            seleccionados = if (canchaId == e.canchaId) e.seleccionados intersect libres else emptySet(),
                         )
                     }
                 }
-                .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+                .onFailure { falla ->
+                    _estado.update {
+                        if (modo == ModoCarga.COMPLETA || it.fechasPermitidas.isEmpty()) {
+                            it.copy(cargando = false, refrescando = false, error = falla.aMensajeError())
+                        } else {
+                            it.copy(refrescando = false)
+                        }
+                    }
+                }
         }
     }
 }
