@@ -56,6 +56,16 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Contrato de la API (app_cancha/AGENTS.md §4): ContratoApiTest compara la app con el openapi.json
+        // del backend. En CI se descarga y es obligatorio; en local se usa la carpeta hermana del backend.
+        unitTests.all {
+            it.systemProperty(
+                "canchapp.contrato",
+                System.getenv("CANCHAPP_CONTRATO")
+                    ?: rootProject.file("../APP_CANCHA_BACKEND/contrato/openapi.json").absolutePath,
+            )
+            it.systemProperty("canchapp.contrato.obligatorio", System.getenv("CANCHAPP_CONTRATO_OBLIGATORIO") ?: "false")
+        }
     }
 }
 

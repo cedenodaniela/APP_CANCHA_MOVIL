@@ -22,7 +22,35 @@ jobs:
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Lint, pruebas unitarias y APK de desarrollo
+      # Contrato de la API (app_cancha/AGENTS.md §4 y §12): ContratoApiTest compara las rutas, parámetros y
+      # DTO de la app con contrato/openapi.json del backend. Se usa la rama del backend con el mismo nombre
+      # (un RF que cambia los dos repos) y, si no existe, desarrollo. Si APP_CANCHA_BACKEND es privado,
+      # el secreto CONTRATO_TOKEN debe tener permiso de lectura sobre ese repositorio.
+      - name: Contrato del backend (rama del mismo nombre)
+        id: contrato_rama
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: cedenodaniela/APP_CANCHA_BACKEND
+          ref: ${{ github.head_ref || github.ref_name }}
+          token: ${{ secrets.CONTRATO_TOKEN || github.token }}
+          path: backend
+          sparse-checkout: contrato
+
+      - name: Contrato del backend (desarrollo)
+        if: steps.contrato_rama.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          repository: cedenodaniela/APP_CANCHA_BACKEND
+          ref: desarrollo
+          token: ${{ secrets.CONTRATO_TOKEN || github.token }}
+          path: backend
+          sparse-checkout: contrato
+
+      - name: Lint, pruebas unitarias (con el contrato) y APK de desarrollo
+        env:
+          CANCHAPP_CONTRATO: ${{ github.workspace }}/backend/contrato/openapi.json
+          CANCHAPP_CONTRATO_OBLIGATORIO: "true"
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
 
       - name: Guardar reportes si algo falla
