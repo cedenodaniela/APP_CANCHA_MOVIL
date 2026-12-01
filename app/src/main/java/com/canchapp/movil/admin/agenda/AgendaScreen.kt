@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,7 +55,9 @@ import com.canchapp.movil.admin.agenda.data.AgendaDto
 import com.canchapp.movil.admin.agenda.data.BloqueoAgendaDto
 import com.canchapp.movil.admin.agenda.data.CanchaAgendaDto
 import com.canchapp.movil.admin.agenda.data.ReservaAgendaDto
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.estadoReservaVisible
@@ -72,7 +76,6 @@ object EtiquetasAgenda {
     const val ANTERIOR = "agenda_anterior"
     const val SIGUIENTE = "agenda_siguiente"
     const val HOY = "agenda_hoy"
-    const val ACTUALIZAR = "agenda_actualizar"
     const val REINTENTAR = "agenda_reintentar"
     const val REGISTRAR_PAGO = "agenda_registrar_pago"
     const val NO_ASISTIO = "agenda_no_asistio"
@@ -86,7 +89,10 @@ data class AccionesAgenda(
     val alAnterior: () -> Unit = {},
     val alSiguiente: () -> Unit = {},
     val alHoy: () -> Unit = {},
+    /** «Reintentar» después de un error. */
     val alActualizar: () -> Unit = {},
+    /** Deslizar hacia abajo para actualizar. */
+    val alRefrescar: () -> Unit = {},
     val alAbrir: (ReservaAgendaDto) -> Unit = {},
     val alCerrar: () -> Unit = {},
     val alRegistrarPago: () -> Unit = {},
@@ -106,6 +112,7 @@ private val FORMATO_FECHA = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", LOCA
 @Composable
 fun AgendaScreen(alAbrirMenu: () -> Unit, viewModel: AgendaViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    AlVolverAPantalla(viewModel::alVolver)
     AgendaContenido(
         estado = estado,
         acciones = AccionesAgenda(
@@ -114,6 +121,7 @@ fun AgendaScreen(alAbrirMenu: () -> Unit, viewModel: AgendaViewModel = hiltViewM
             alSiguiente = { viewModel.diaSiguiente() },
             alHoy = viewModel::hoy,
             alActualizar = viewModel::recargar,
+            alRefrescar = viewModel::refrescar,
             alAbrir = viewModel::abrir,
             alCerrar = viewModel::cerrar,
             alRegistrarPago = viewModel::registrarPago,
@@ -131,11 +139,6 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
             TopAppBar(
                 title = { Text(stringResource(R.string.titulo_agenda)) },
                 navigationIcon = { BotonMenu(acciones.alAbrirMenu) },
-                actions = {
-                    TextButton(onClick = acciones.alActualizar, modifier = Modifier.testTag(EtiquetasAgenda.ACTUALIZAR)) {
-                        Text(stringResource(R.string.accion_actualizar), color = MaterialTheme.colorScheme.onPrimary)
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
@@ -157,6 +160,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
                 null -> Unit
             }
             val agenda = estado.agenda
+            DeslizarParaActualizar(estado.refrescando, acciones.alRefrescar, Modifier.fillMaxSize()) {
             when {
                 estado.cargando && agenda == null -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
                     CircularProgressIndicator()
@@ -164,6 +168,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
                 estado.error != null -> Column(
                     Modifier
                         .widthIn(max = 560.dp)
+                        .verticalScroll(rememberScrollState())
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -177,6 +182,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
                     ) { Text(stringResource(R.string.accion_reintentar)) }
                 }
                 agenda != null -> Canchas(agenda, acciones)
+            }
             }
         }
     }

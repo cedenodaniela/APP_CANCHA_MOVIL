@@ -20,15 +20,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.canchapp.movil.admin.agenda.AgendaScreen
 import com.canchapp.movil.admin.ajustes.AjustesScreen
 import com.canchapp.movil.admin.reportes.ReportesScreen
+import com.canchapp.movil.R
 import com.canchapp.movil.avisos.AvisosScreen
+import com.canchapp.movil.avisos.EnlaceAviso
 import com.canchapp.movil.avisos.push.Push
 import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.admin.canchas.CanchaFormularioScreen
@@ -69,8 +74,6 @@ import com.canchapp.movil.ui.componentes.SeccionAdministrador
  */
 /** Clave con la que el registro le pasa al login el correo de la cuenta creada. */
 private const val CLAVE_CORREO_REGISTRADO = "correo_registrado"
-/** Marca que la pantalla anterior debe volver a consultar el backend (disponibilidad o mis reservas). */
-private const val CLAVE_RECARGAR = "recargar"
 
 @Composable
 fun CanchAppNavHost(
@@ -121,6 +124,11 @@ fun CanchAppNavHost(
             pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
+
+    // La insignia de avisos se actualiza al cambiar de pantalla y al volver a la app desde el fondo.
+    val entradaActual by navController.currentBackStackEntryAsState()
+    LaunchedEffect(entradaActual?.id) { viewModel.actualizarAvisos() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.actualizarAvisos() }
 
     // RF-16: al tocar una notificación se abren los avisos del rol con sesión.
     LaunchedEffect(abrirAvisos, estado) {
@@ -235,9 +243,8 @@ fun CanchAppNavHost(
                 alIniciarSesion = { navController.popBackStack() },
             )
         }
-        composable<Destino.Reservar> { entrada ->
-            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
-                .collectAsStateWithLifecycle()
+        // Reservar y Mis reservas se actualizan solas al volver a verse (AlVolverAPantalla).
+        composable<Destino.Reservar> {
             NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente, noLeidos) {
                 DisponibilidadScreen(
                     alSalir = viewModel::cerrarSesion,
@@ -245,21 +252,15 @@ fun CanchAppNavHost(
                     alContinuar = { canchaId, fecha, bloques ->
                         navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
                     },
-                    recargar = recargar,
-                    alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR] = false },
                 )
             }
         }
-        composable<Destino.MisReservas> { entrada ->
-            val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
-                .collectAsStateWithLifecycle()
+        composable<Destino.MisReservas> {
             NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente, noLeidos) {
                 MisReservasScreen(
                     alAbrir = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
                     alIrAReservar = { irACliente(SeccionCliente.RESERVAR) },
                     alSalir = viewModel::cerrarSesion,
-                    recargar = recargar,
-                    alRecargar = { entrada.savedStateHandle[CLAVE_RECARGAR] = false },
                 )
             }
         }
@@ -270,10 +271,7 @@ fun CanchAppNavHost(
                 fecha = destino.fecha,
                 bloques = destino.bloques,
                 alVolver = { navController.popBackStack() },
-                alElegirOtroHorario = {
-                    navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR, true)
-                    navController.popBackStack()
-                },
+                alElegirOtroHorario = { navController.popBackStack() },
                 alPagar = { id ->
                     // La confirmación sale de la pila: desde el pago, Atrás vuelve a la disponibilidad.
                     navController.navigate(Destino.Pago(id)) {
@@ -284,11 +282,8 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.Pago> { entrada ->
-            val volver: () -> Unit = {
-                // Al volver, la pantalla de origen (Reservar o Mis reservas) se consulta de nuevo.
-                navController.previousBackStackEntry?.savedStateHandle?.set(CLAVE_RECARGAR, true)
-                navController.popBackStack()
-            }
+            // Al volver, la pantalla de origen (Reservar o Mis reservas) se actualiza sola.
+            val volver: () -> Unit = { navController.popBackStack() }
             PagoScreen(
                 reservaId = entrada.toRoute<Destino.Pago>().reservaId,
                 alVolver = volver,
@@ -324,17 +319,24 @@ fun CanchAppNavHost(
         }
         composable<Destino.AvisosCliente> {
             NavegacionCliente(SeccionCliente.AVISOS, ::irACliente, noLeidos) {
-                AvisosScreen(alAbrir = { aviso -> if (aviso.reservaId != null) irACliente(SeccionCliente.MIS_RESERVAS) })
+                AvisosScreen(
+                    enlaceDe = { aviso ->
+                        if (aviso.reservaId != null) EnlaceAviso(R.string.aviso_ver_reserva) { irACliente(SeccionCliente.MIS_RESERVAS) } else null
+                    },
+                )
             }
         }
         composable<Destino.AvisosAdministrador> {
             MenuAdministrador(SeccionAdministrador.AVISOS, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 AvisosScreen(
                     navegacion = { BotonMenu(abrirMenu) },
-                    alAbrir = { aviso ->
+                    enlaceDe = { aviso ->
                         when (aviso.tipo) {
-                            "COMPROBANTE_POR_VERIFICAR", "ALERTA_CANCELACION" -> irA(SeccionAdministrador.COMPROBANTES)
-                            "NUEVA_RESERVA", "RESERVA_CANCELADA" -> irA(SeccionAdministrador.AGENDA)
+                            "COMPROBANTE_POR_VERIFICAR", "ALERTA_CANCELACION" ->
+                                EnlaceAviso(R.string.aviso_ver_comprobantes) { irA(SeccionAdministrador.COMPROBANTES) }
+                            "NUEVA_RESERVA", "RESERVA_CANCELADA" ->
+                                EnlaceAviso(R.string.aviso_ver_agenda) { irA(SeccionAdministrador.AGENDA) }
+                            else -> null
                         }
                     },
                 )

@@ -56,7 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.canchapp.movil.R
 import com.canchapp.movil.admin.comprobantes.data.ComprobantePendienteDto
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.textoDe
@@ -85,6 +87,8 @@ object EtiquetasComprobantes {
 data class AccionesComprobantes(
     val alAbrirMenu: () -> Unit = {},
     val alRecargar: () -> Unit = {},
+    /** Deslizar hacia abajo para actualizar. */
+    val alRefrescar: () -> Unit = {},
     val alAbrir: (ComprobantePendienteDto) -> Unit = {},
     val alCerrar: () -> Unit = {},
     val alAprobar: () -> Unit = {},
@@ -114,11 +118,13 @@ private val MOTIVOS_RAPIDOS = listOf(
 @Composable
 fun ComprobantesScreen(alAbrirMenu: () -> Unit, viewModel: ComprobantesViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    AlVolverAPantalla(viewModel::alVolver)
     ComprobantesContenido(
         estado = estado,
         acciones = AccionesComprobantes(
             alAbrirMenu = alAbrirMenu,
             alRecargar = viewModel::cargar,
+            alRefrescar = viewModel::refrescar,
             alAbrir = viewModel::abrir,
             alCerrar = viewModel::cerrar,
             alAprobar = viewModel::aprobar,
@@ -156,11 +162,12 @@ fun ComprobantesContenido(estado: EstadoComprobantes, acciones: AccionesComproba
             )
         },
     ) { relleno ->
-        Box(
+        DeslizarParaActualizar(
+            refrescando = estado.refrescando,
+            alRefrescar = acciones.alRefrescar,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(relleno),
-            contentAlignment = Alignment.TopCenter,
         ) {
             Column(
                 modifier = Modifier

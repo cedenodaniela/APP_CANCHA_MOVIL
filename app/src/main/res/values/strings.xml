@@ -250,7 +250,6 @@
     <string name="estado_desconocido">Sin estado</string>
 
     <!-- Agenda del día del administrador (pantalla 7, RF-15) -->
-    <string name="accion_actualizar">Actualizar</string>
     <string name="accion_cerrar">Cerrar</string>
     <string name="accion_dia_anterior">Día anterior</string>
     <string name="accion_dia_siguiente">Día siguiente</string>
@@ -371,6 +370,9 @@
     <string name="avisos_vacio">No tienes avisos</string>
     <string name="avisos_vacio_ayuda">Aquí verás los avisos de tus reservas y pagos.</string>
     <string name="aviso_nuevo">Nuevo</string>
+    <string name="aviso_ver_reserva">Ver reserva</string>
+    <string name="aviso_ver_comprobantes">Ver comprobantes</string>
+    <string name="aviso_ver_agenda">Ver agenda</string>
     <string name="accion_ver_anteriores">Ver anteriores</string>
     <string name="texto_cargando">Cargando…</string>
     <string name="canal_avisos">Avisos de reservas</string>

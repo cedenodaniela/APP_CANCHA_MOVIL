@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.avisos.data.AvisosRepository
 import com.canchapp.movil.avisos.push.RegistroPush
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.core.sesion.SesionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,7 +52,12 @@ class NavegacionViewModel @Inject constructor(
         }
     }
 
+    private val marcaAvisos = MarcaDeCarga()
+
+    /** La insignia de avisos, con sesión y sin repetir si se pidió hace un momento. */
     fun actualizarAvisos() {
+        if (sesiones.estado.value !is EstadoSesion.Activa || marcaAvisos.reciente()) return
+        marcaAvisos.marcar()
         viewModelScope.launch { avisos.actualizarNoLeidos() }
     }
 

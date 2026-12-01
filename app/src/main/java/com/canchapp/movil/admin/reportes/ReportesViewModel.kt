@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.admin.reportes.data.ReporteDto
 import com.canchapp.movil.admin.reportes.data.ReportesRepository
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -30,6 +32,8 @@ data class EstadoReportes(
     val periodo: Periodo = Periodo.SIETE_DIAS,
     val hoy: LocalDate? = null,
     val reporte: ReporteDto? = null,
+    /** Se está actualizando por el gesto de deslizar. */
+    val refrescando: Boolean = false,
 )
 
 /**
@@ -48,6 +52,7 @@ class ReportesViewModel @Inject constructor(
 
     /** Si se cambia de periodo antes de que responda, la consulta anterior se cancela. */
     private var consulta: Job? = null
+    private val marca = MarcaDeCarga()
 
     init {
         consultar(Periodo.SIETE_DIAS)
@@ -58,19 +63,48 @@ class ReportesViewModel @Inject constructor(
         consultar(periodo)
     }
 
+    /** «Reintentar» después de un error. */
     fun recargar() = consultar(_estado.value.periodo)
 
-    private fun consultar(periodo: Periodo) {
+    /** Deslizar hacia abajo para actualizar. */
+    fun refrescar() = consultar(_estado.value.periodo, ModoCarga.DESLIZAR)
+
+    /** Al volver a la pantalla: recarga sin mostrar nada, salvo que esté cargando o acabe de cargar. */
+    fun alVolver() {
+        val e = _estado.value
+        if (e.cargando || e.refrescando || marca.reciente()) return
+        consultar(e.periodo, ModoCarga.SILENCIOSA)
+    }
+
+    private fun consultar(periodo: Periodo, modo: ModoCarga = ModoCarga.COMPLETA) {
         consulta?.cancel()
         val hoy = _estado.value.hoy
         val rango = hoy?.let { rango(periodo, it) }
-        _estado.update { it.copy(cargando = true, error = null, periodo = periodo) }
+        _estado.update {
+            when (modo) {
+                ModoCarga.COMPLETA -> it.copy(cargando = true, refrescando = false, error = null, periodo = periodo)
+                ModoCarga.DESLIZAR -> it.copy(refrescando = true)
+                ModoCarga.SILENCIOSA -> it
+            }
+        }
         consulta = viewModelScope.launch {
             reportes.reporte(rango?.first, rango?.second)
                 .onSuccess { r ->
-                    _estado.update { it.copy(cargando = false, reporte = r, hoy = it.hoy ?: LocalDate.parse(r.hasta)) }
+                    marca.marcar()
+                    _estado.update {
+                        it.copy(cargando = false, refrescando = false, error = null, reporte = r, hoy = it.hoy ?: LocalDate.parse(r.hasta))
+                    }
                 }
-                .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+                .onFailure { falla ->
+                    _estado.update {
+                        // Si ya hay un reporte, una actualización fallida lo deja a la vista.
+                        if (modo == ModoCarga.COMPLETA || it.reporte == null) {
+                            it.copy(cargando = false, refrescando = false, error = falla.aMensajeError())
+                        } else {
+                            it.copy(refrescando = false)
+                        }
+                    }
+                }
         }
     }
 

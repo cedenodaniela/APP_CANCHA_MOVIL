@@ -1,5 +1,6 @@
 package com.canchapp.movil.avisos
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,7 +50,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.canchapp.movil.R
 import com.canchapp.movil.avisos.data.AvisoDto
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.theme.Azul
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Naranja
@@ -66,7 +71,11 @@ object EtiquetasAvisos {
     const val REINTENTAR = "avisos_reintentar"
     const val CARGAR_MAS = "avisos_cargar_mas"
     fun aviso(id: Long) = "aviso_$id"
+    fun enlace(id: Long) = "aviso_enlace_$id"
 }
+
+/** El botón de un aviso que lleva a otra pantalla: «Ver reserva», «Ver comprobantes»… */
+data class EnlaceAviso(@StringRes val texto: Int, val ir: () -> Unit)
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
 private val ZONA: ZoneId = ZoneId.of("America/Guayaquil")
@@ -75,26 +84,36 @@ private val FORMATO = DateTimeFormatter.ofPattern("EEE d MMM · HH:mm", LOCALE_E
 /**
  * Pantalla 6 · Avisos (RF-16), para el cliente y el administrador.
  *
+ * Tocar un aviso solo lo marca como leído: la persona se queda en la lista. Si el aviso habla de algo que
+ * se puede abrir, lleva un botón aparte («Ver reserva», «Ver comprobantes»…) que también lo marca.
+ *
  * @param navegacion el ícono de la barra superior: ☰ para el administrador; nada para el cliente, que
  *                   usa la barra inferior
- * @param alAbrir después de marcarlo como leído, lleva a la pantalla de la reserva o del comprobante
+ * @param enlaceDe el botón de cada aviso, o `null` si no lleva a ninguna pantalla
  */
 @Composable
 fun AvisosScreen(
     navegacion: @Composable () -> Unit = {},
-    alAbrir: (AvisoDto) -> Unit = {},
+    enlaceDe: (AvisoDto) -> EnlaceAviso? = { null },
     viewModel: AvisosViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    AlVolverAPantalla(viewModel::alVolver)
     AvisosContenido(
         estado = estado,
         navegacion = navegacion,
-        alAbrir = { aviso ->
-            viewModel.marcarLeido(aviso)
-            alAbrir(aviso)
+        alAbrir = viewModel::marcarLeido,
+        enlaceDe = { aviso ->
+            enlaceDe(aviso)?.let { enlace ->
+                enlace.copy(ir = {
+                    viewModel.marcarLeido(aviso)
+                    enlace.ir()
+                })
+            }
         },
         alMarcarTodos = viewModel::marcarTodosLeidos,
         alRecargar = viewModel::recargar,
+        alRefrescar = viewModel::refrescar,
         alCargarMas = viewModel::cargarMas,
     )
 }
@@ -106,8 +125,10 @@ fun AvisosContenido(
     estado: EstadoAvisos,
     navegacion: @Composable () -> Unit = {},
     alAbrir: (AvisoDto) -> Unit = {},
+    enlaceDe: (AvisoDto) -> EnlaceAviso? = { null },
     alMarcarTodos: () -> Unit = {},
     alRecargar: () -> Unit = {},
+    alRefrescar: () -> Unit = {},
     alCargarMas: () -> Unit = {},
 ) {
     Scaffold(
@@ -130,11 +151,12 @@ fun AvisosContenido(
             )
         },
     ) { relleno ->
-        Box(
-            Modifier
+        DeslizarParaActualizar(
+            refrescando = estado.refrescando,
+            alRefrescar = alRefrescar,
+            modifier = Modifier
                 .fillMaxSize()
                 .padding(relleno),
-            contentAlignment = Alignment.TopCenter,
         ) {
             when {
                 estado.cargando && estado.avisos.isEmpty() -> CircularProgressIndicator(Modifier.padding(32.dp))
@@ -156,6 +178,8 @@ fun AvisosContenido(
                 estado.avisos.isEmpty() -> Column(
                     Modifier
                         .widthIn(max = 560.dp)
+                        // Con scroll, para que el gesto de deslizar funcione también sin avisos.
+                        .verticalScroll(rememberScrollState())
                         .padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -165,14 +189,19 @@ fun AvisosContenido(
                     Text(stringResource(R.string.avisos_vacio), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.avisos_vacio_ayuda), style = MaterialTheme.typography.bodyMedium, color = TextoSuave)
                 }
-                else -> Lista(estado, alAbrir, alCargarMas)
+                else -> Lista(estado, alAbrir, enlaceDe, alCargarMas)
             }
         }
     }
 }
 
 @Composable
-private fun Lista(estado: EstadoAvisos, alAbrir: (AvisoDto) -> Unit, alCargarMas: () -> Unit) {
+private fun Lista(
+    estado: EstadoAvisos,
+    alAbrir: (AvisoDto) -> Unit,
+    enlaceDe: (AvisoDto) -> EnlaceAviso?,
+    alCargarMas: () -> Unit,
+) {
     LazyColumn(
         modifier = Modifier
             .widthIn(max = 600.dp)
@@ -181,7 +210,7 @@ private fun Lista(estado: EstadoAvisos, alAbrir: (AvisoDto) -> Unit, alCargarMas
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         estado.errorAccion?.let { error -> item(key = "error") { Aviso(textoDe(error)) } }
-        items(estado.avisos, key = { it.id }) { aviso -> TarjetaAviso(aviso, alAbrir) }
+        items(estado.avisos, key = { it.id }) { aviso -> TarjetaAviso(aviso, alAbrir, enlaceDe(aviso)) }
         if (estado.hayMas) {
             item(key = "mas") {
                 OutlinedButton(
@@ -198,7 +227,7 @@ private fun Lista(estado: EstadoAvisos, alAbrir: (AvisoDto) -> Unit, alCargarMas
 }
 
 @Composable
-private fun TarjetaAviso(aviso: AvisoDto, alAbrir: (AvisoDto) -> Unit) {
+private fun TarjetaAviso(aviso: AvisoDto, alAbrir: (AvisoDto) -> Unit, enlace: EnlaceAviso?) {
     val (icono, color) = iconoDe(aviso.tipo)
     val nuevo = stringResource(R.string.aviso_nuevo)
     OutlinedCard(
@@ -237,6 +266,15 @@ private fun TarjetaAviso(aviso: AvisoDto, alAbrir: (AvisoDto) -> Unit) {
                 }
                 Text(aviso.mensaje, style = MaterialTheme.typography.bodyMedium)
                 Text(fecha(aviso.creadoEn), style = MaterialTheme.typography.labelSmall, color = TextoSuave)
+                enlace?.let {
+                    TextButton(
+                        onClick = it.ir,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(EtiquetasAvisos.enlace(aviso.id)),
+                        contentPadding = PaddingValues(horizontal = 0.dp),
+                    ) { Text(stringResource(it.texto), fontWeight = FontWeight.SemiBold) }
+                }
             }
         }
     }
@@ -268,6 +306,7 @@ private fun AvisosPreview() {
                     AvisoDto(1, "RECORDATORIO_PARTIDO", "Tu partido es pronto", "Cancha 1 hoy a las 18:00.", 8, "2026-11-27T21:00:00Z", true),
                 ),
             ),
+            enlaceDe = { EnlaceAviso(R.string.aviso_ver_reserva) {} },
         )
     }
 }

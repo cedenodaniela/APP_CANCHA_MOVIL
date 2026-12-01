@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.admin.comprobantes.data.ComprobantePendienteDto
 import com.canchapp.movil.admin.comprobantes.data.ComprobantesRepository
+import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,8 @@ data class EstadoComprobantes(
     val revisando: Boolean = false,
     val errorRevision: MensajeError? = null,
     val ultimaRevision: Revision? = null,
+    /** Se está actualizando por el gesto de deslizar. */
+    val refrescando: Boolean = false,
 )
 
 /**
@@ -47,22 +51,52 @@ class ComprobantesViewModel @Inject constructor(
     private val _estado = MutableStateFlow(EstadoComprobantes())
     val estado: StateFlow<EstadoComprobantes> = _estado.asStateFlow()
 
+    private val marca = MarcaDeCarga()
+
     init {
         cargar()
     }
 
-    fun cargar() {
-        _estado.update { it.copy(cargando = it.pendientes.isEmpty(), error = null) }
+    /** La primera carga, «Reintentar» y después de revisar uno. */
+    fun cargar() = cargar(ModoCarga.COMPLETA)
+
+    /** Deslizar hacia abajo para actualizar. */
+    fun refrescar() = cargar(ModoCarga.DESLIZAR)
+
+    /** Al volver a la pantalla: recarga sin mostrar nada, salvo que esté ocupada o acabe de cargar. */
+    fun alVolver() {
+        val e = _estado.value
+        if (e.cargando || e.refrescando || e.revisando || marca.reciente()) return
+        cargar(ModoCarga.SILENCIOSA)
+    }
+
+    private fun cargar(modo: ModoCarga) {
+        _estado.update {
+            when (modo) {
+                ModoCarga.COMPLETA -> it.copy(cargando = it.pendientes.isEmpty(), error = null)
+                ModoCarga.DESLIZAR -> it.copy(refrescando = true)
+                ModoCarga.SILENCIOSA -> it
+            }
+        }
         viewModelScope.launch {
             comprobantes.pendientes()
                 .onSuccess { lista ->
+                    marca.marcar()
                     _estado.update { e ->
                         // Si el abierto ya no está pendiente (otro lo revisó), se vuelve a la lista.
                         val sigue = e.seleccionado?.let { s -> lista.firstOrNull { it.reservaId == s.reservaId } }
-                        e.copy(cargando = false, pendientes = lista, seleccionado = sigue)
+                        e.copy(cargando = false, refrescando = false, error = null, pendientes = lista, seleccionado = sigue)
                     }
                 }
-                .onFailure { falla -> _estado.update { it.copy(cargando = false, error = falla.aMensajeError()) } }
+                .onFailure { falla ->
+                    _estado.update {
+                        if (modo == ModoCarga.COMPLETA || it.pendientes.isEmpty()) {
+                            it.copy(cargando = false, refrescando = false, error = falla.aMensajeError())
+                        } else {
+                            it.copy(refrescando = false)
+                        }
+                    }
+                }
         }
     }
 

@@ -47,7 +47,9 @@ import com.canchapp.movil.R
 import com.canchapp.movil.cliente.reservar.data.DatosBancariosDto
 import com.canchapp.movil.cliente.reservar.data.EstadosReserva
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
+import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
 import com.canchapp.movil.ui.componentes.estadoReservaVisible
 import com.canchapp.movil.ui.componentes.textoDe
@@ -77,6 +79,8 @@ data class AccionesMisReservas(
     val alAbrir: (reservaId: Long) -> Unit = {},
     val alCargarMas: () -> Unit = {},
     val alReintentar: () -> Unit = {},
+    /** Deslizar hacia abajo para actualizar. */
+    val alRefrescar: () -> Unit = {},
     val alIrAReservar: () -> Unit = {},
     val alSalir: () -> Unit = {},
 )
@@ -94,24 +98,17 @@ private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
  * Cada reserva muestra su estado con texto y color. Al tocarla se abre su pantalla de pago, que
  * muestra el detalle de cualquier estado.
  *
- * @param recargar al volver del pago, las listas se piden de nuevo
+ * Se actualiza sola al volver a la pantalla (por ejemplo, después de pagar) y al deslizar hacia abajo.
  */
 @Composable
 fun MisReservasScreen(
     alAbrir: (reservaId: Long) -> Unit,
     alIrAReservar: () -> Unit,
     alSalir: () -> Unit,
-    recargar: Boolean = false,
-    alRecargar: () -> Unit = {},
     viewModel: MisReservasViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    LaunchedEffect(recargar) {
-        if (recargar) {
-            viewModel.recargar()
-            alRecargar()
-        }
-    }
+    AlVolverAPantalla(viewModel::alVolver)
     MisReservasContenido(
         estado = estado,
         acciones = AccionesMisReservas(
@@ -119,6 +116,7 @@ fun MisReservasScreen(
             alAbrir = alAbrir,
             alCargarMas = viewModel::cargarMas,
             alReintentar = viewModel::reintentar,
+            alRefrescar = viewModel::refrescar,
             alIrAReservar = alIrAReservar,
             alSalir = alSalir,
         ),
@@ -167,7 +165,9 @@ fun MisReservasContenido(estado: EstadoMisReservas, acciones: AccionesMisReserva
                 Pestana(PestanaMisReservas.HISTORIAL, R.string.pestana_historial, EtiquetasMisReservas.HISTORIAL, estado, acciones)
                 Pestana(PestanaMisReservas.SALDO, R.string.pestana_saldo, EtiquetasMisReservas.SALDO, estado, acciones)
             }
-            if (estado.pestana == PestanaMisReservas.SALDO) Saldo(estado.saldo, acciones) else Lista(estado, acciones)
+            DeslizarParaActualizar(estado.refrescando, acciones.alRefrescar, Modifier.fillMaxSize()) {
+                if (estado.pestana == PestanaMisReservas.SALDO) Saldo(estado.saldo, acciones) else Lista(estado, acciones)
+            }
         }
     }
     if (confirmandoSalida) {
