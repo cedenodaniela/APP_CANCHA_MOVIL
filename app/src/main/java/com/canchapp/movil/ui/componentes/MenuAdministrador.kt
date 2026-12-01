@@ -123,28 +123,7 @@ fun ContenidoMenu(
     noLeidos: Long = 0,
 ) {
     ModalDrawerSheet(modifier = Modifier.widthIn(max = 320.dp)) {
-        // Cabecera con la franja verde institucional y el logo, como las pantallas de acceso.
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(Verde)
-                .statusBarsPadding()
-                .padding(20.dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.logo_canchapp),
-                contentDescription = stringResource(R.string.descripcion_logo),
-                modifier = Modifier
-                    .widthIn(max = 160.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimary)
-            Text(stringResource(R.string.rol_administrador), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary)
-        }
-        Spacer(Modifier.height(8.dp))
+        CabeceraMenu(nombre, R.string.rol_administrador)
         SeccionAdministrador.entries.forEach { seccion ->
             NavigationDrawerItem(
                 label = { Text(stringResource(seccion.titulo)) },
@@ -161,17 +140,52 @@ fun ContenidoMenu(
                     .testTag(EtiquetasMenu.seccion(seccion)),
             )
         }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 16.dp))
-        NavigationDrawerItem(
-            label = { Text(stringResource(R.string.menu_salir)) },
-            icon = { Icon(painterResource(R.drawable.ic_salir), contentDescription = null) },
-            selected = false,
-            onClick = alSalir,
-            modifier = Modifier
-                .padding(NavigationDrawerItemDefaults.ItemPadding)
-                .testTag(EtiquetasMenu.SALIR),
-        )
+        OpcionSalir(alSalir)
     }
+}
+
+/**
+ * Cabecera de un menú lateral: la franja verde institucional con el logo, como las pantallas de acceso, y
+ * quién inició sesión. La comparten el menú del administrador y el del cliente.
+ */
+@Composable
+fun CabeceraMenu(nombre: String, @StringRes rol: Int) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Verde)
+            .statusBarsPadding()
+            .padding(20.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.logo_canchapp),
+            contentDescription = stringResource(R.string.descripcion_logo),
+            modifier = Modifier
+                .widthIn(max = 160.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimary)
+        Text(stringResource(rol), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary)
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+/** «Salir» al final de un menú lateral, separado de las secciones. Quien lo usa pide la confirmación. */
+@Composable
+fun OpcionSalir(alSalir: () -> Unit) {
+    HorizontalDivider(Modifier.padding(vertical = 8.dp, horizontal = 16.dp))
+    NavigationDrawerItem(
+        label = { Text(stringResource(R.string.menu_salir)) },
+        icon = { Icon(painterResource(R.drawable.ic_salir), contentDescription = null) },
+        selected = false,
+        onClick = alSalir,
+        modifier = Modifier
+            .padding(NavigationDrawerItemDefaults.ItemPadding)
+            .testTag(EtiquetasMenu.SALIR),
+    )
 }
 
 /** Ícono ☰ para la barra superior de una pantalla principal del administrador. */

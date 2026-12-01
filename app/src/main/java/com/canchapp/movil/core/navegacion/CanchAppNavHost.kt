@@ -50,6 +50,7 @@ import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.core.sesion.Rol
 import com.canchapp.movil.ui.componentes.MenuAdministrador
+import com.canchapp.movil.ui.componentes.MenuCliente
 import com.canchapp.movil.ui.componentes.NavegacionCliente
 import com.canchapp.movil.ui.componentes.SeccionCliente
 import com.canchapp.movil.ui.componentes.SeccionAdministrador
@@ -245,23 +246,27 @@ fun CanchAppNavHost(
         }
         // Reservar y Mis reservas se actualizan solas al volver a verse (AlVolverAPantalla).
         composable<Destino.Reservar> {
+            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
             NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente, noLeidos) {
                 DisponibilidadScreen(
-                    alSalir = viewModel::cerrarSesion,
+                    alAbrirMenu = abrirMenu,
                     alPagar = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
                     alContinuar = { canchaId, fecha, bloques ->
                         navController.navigate(Destino.ConfirmarReserva(canchaId, fecha, bloques)) { launchSingleTop = true }
                     },
                 )
             }
+            }
         }
         composable<Destino.MisReservas> {
+            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
             NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente, noLeidos) {
                 MisReservasScreen(
                     alAbrir = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
                     alIrAReservar = { irACliente(SeccionCliente.RESERVAR) },
-                    alSalir = viewModel::cerrarSesion,
+                    alAbrirMenu = abrirMenu,
                 )
+            }
             }
         }
         composable<Destino.ConfirmarReserva> { entrada ->
@@ -318,12 +323,15 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.AvisosCliente> {
+            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
             NavegacionCliente(SeccionCliente.AVISOS, ::irACliente, noLeidos) {
                 AvisosScreen(
+                    navegacion = { BotonMenu(abrirMenu) },
                     enlaceDe = { aviso ->
                         if (aviso.reservaId != null) EnlaceAviso(R.string.aviso_ver_reserva) { irACliente(SeccionCliente.MIS_RESERVAS) } else null
                     },
                 )
+            }
             }
         }
         composable<Destino.AvisosAdministrador> {

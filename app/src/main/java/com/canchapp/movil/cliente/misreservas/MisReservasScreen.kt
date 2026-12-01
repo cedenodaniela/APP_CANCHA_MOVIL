@@ -49,6 +49,7 @@ import com.canchapp.movil.cliente.reservar.data.EstadosReserva
 import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
+import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
 import com.canchapp.movil.ui.componentes.estadoReservaVisible
@@ -69,7 +70,6 @@ object EtiquetasMisReservas {
     const val CARGAR_MAS = "misreservas_cargar_mas"
     const val REINTENTAR = "misreservas_reintentar"
     const val IR_A_RESERVAR = "misreservas_ir_a_reservar"
-    const val SALIR = "misreservas_salir"
     fun tarjeta(id: Long) = "misreservas_tarjeta_$id"
 }
 
@@ -82,7 +82,8 @@ data class AccionesMisReservas(
     /** Deslizar hacia abajo para actualizar. */
     val alRefrescar: () -> Unit = {},
     val alIrAReservar: () -> Unit = {},
-    val alSalir: () -> Unit = {},
+    /** Abre el menú lateral del cliente, donde está «Salir». */
+    val alAbrirMenu: () -> Unit = {},
 )
 
 private val LOCALE_EC: Locale = Locale.forLanguageTag("es-EC")
@@ -104,7 +105,7 @@ private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
 fun MisReservasScreen(
     alAbrir: (reservaId: Long) -> Unit,
     alIrAReservar: () -> Unit,
-    alSalir: () -> Unit,
+    alAbrirMenu: () -> Unit,
     viewModel: MisReservasViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -118,7 +119,7 @@ fun MisReservasScreen(
             alReintentar = viewModel::reintentar,
             alRefrescar = viewModel::refrescar,
             alIrAReservar = alIrAReservar,
-            alSalir = alSalir,
+            alAbrirMenu = alAbrirMenu,
         ),
     )
 }
@@ -127,20 +128,15 @@ fun MisReservasScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MisReservasContenido(estado: EstadoMisReservas, acciones: AccionesMisReservas) {
-    var confirmandoSalida by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.titulo_mis_reservas)) },
-                actions = {
-                    IconButton(onClick = { confirmandoSalida = true }, modifier = Modifier.testTag(EtiquetasMisReservas.SALIR)) {
-                        Icon(painterResource(R.drawable.ic_salir), contentDescription = stringResource(R.string.accion_salir))
-                    }
-                },
+                navigationIcon = { BotonMenu(acciones.alAbrirMenu) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         },
@@ -169,15 +165,6 @@ fun MisReservasContenido(estado: EstadoMisReservas, acciones: AccionesMisReserva
                 if (estado.pestana == PestanaMisReservas.SALDO) Saldo(estado.saldo, acciones) else Lista(estado, acciones)
             }
         }
-    }
-    if (confirmandoSalida) {
-        DialogoCerrarSesion(
-            alConfirmar = {
-                confirmandoSalida = false
-                acciones.alSalir()
-            },
-            alCancelar = { confirmandoSalida = false },
-        )
     }
 }
 
