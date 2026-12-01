@@ -56,6 +56,7 @@ import com.canchapp.movil.cliente.reservar.data.ReservaDetalleDto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.AlVolverAPantalla
+import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.DialogoCerrarSesion
 import com.canchapp.movil.ui.componentes.textoDe
@@ -74,7 +75,6 @@ import java.util.Locale
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasDisponibilidad {
     const val REINTENTAR = "disponibilidad_reintentar"
-    const val SALIR = "disponibilidad_salir"
     const val CONTINUAR = "disponibilidad_continuar"
     const val PAGAR_EN_CURSO = "disponibilidad_pagar_en_curso"
     fun fecha(fecha: LocalDate) = "disponibilidad_fecha_$fecha"
@@ -84,7 +84,8 @@ object EtiquetasDisponibilidad {
 
 /** Lo que la persona puede hacer en la pantalla de disponibilidad. */
 data class AccionesDisponibilidad(
-    val alSalir: () -> Unit = {},
+    /** Abre el menú lateral del cliente, donde está «Salir». */
+    val alAbrirMenu: () -> Unit = {},
     val alCambiarFecha: (LocalDate) -> Unit = {},
     val alCambiarCancha: (Long) -> Unit = {},
     val alTocarBloque: (String) -> Unit = {},
@@ -114,7 +115,7 @@ private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm")
  */
 @Composable
 fun DisponibilidadScreen(
-    alSalir: () -> Unit,
+    alAbrirMenu: () -> Unit,
     alContinuar: (canchaId: Long, fecha: String, bloques: List<String>) -> Unit,
     alPagar: (reservaId: Long) -> Unit,
     viewModel: DisponibilidadViewModel = hiltViewModel(),
@@ -125,7 +126,7 @@ fun DisponibilidadScreen(
     DisponibilidadContenido(
         estado = estado,
         acciones = AccionesDisponibilidad(
-            alSalir = alSalir,
+            alAbrirMenu = alAbrirMenu,
             alCambiarFecha = viewModel::cambiarFecha,
             alCambiarCancha = viewModel::cambiarCancha,
             alTocarBloque = viewModel::alternarBloque,
@@ -147,24 +148,15 @@ fun DisponibilidadScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DisponibilidadContenido(estado: EstadoDisponibilidad, acciones: AccionesDisponibilidad) {
-    var confirmandoSalida by rememberSaveable { mutableStateOf(false) }
-
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.titulo_reservar)) },
-                actions = {
-                    IconButton(
-                        onClick = { confirmandoSalida = true },
-                        modifier = Modifier.testTag(EtiquetasDisponibilidad.SALIR),
-                    ) {
-                        Icon(painterResource(R.drawable.ic_salir), contentDescription = stringResource(R.string.accion_salir))
-                    }
-                },
+                navigationIcon = { BotonMenu(acciones.alAbrirMenu) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             )
         },
@@ -209,16 +201,6 @@ fun DisponibilidadContenido(estado: EstadoDisponibilidad, acciones: AccionesDisp
                 Disponible(estado, acciones)
             }
         }
-    }
-
-    if (confirmandoSalida) {
-        DialogoCerrarSesion(
-            alConfirmar = {
-                confirmandoSalida = false
-                acciones.alSalir()
-            },
-            alCancelar = { confirmandoSalida = false },
-        )
     }
 }
 
