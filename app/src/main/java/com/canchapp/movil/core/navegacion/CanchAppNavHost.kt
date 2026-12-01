@@ -1,5 +1,10 @@
 package com.canchapp.movil.core.navegacion
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -11,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +28,9 @@ import androidx.navigation.toRoute
 import com.canchapp.movil.admin.agenda.AgendaScreen
 import com.canchapp.movil.admin.ajustes.AjustesScreen
 import com.canchapp.movil.admin.reportes.ReportesScreen
+import com.canchapp.movil.avisos.AvisosScreen
+import com.canchapp.movil.avisos.push.Push
+import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.admin.canchas.CanchaFormularioScreen
 import com.canchapp.movil.admin.comprobantes.ComprobantesScreen
 import com.canchapp.movil.admin.canchas.CanchasScreen
@@ -33,6 +43,7 @@ import com.canchapp.movil.cliente.pago.PagoScreen
 import com.canchapp.movil.cliente.reservar.ConfirmarReservaScreen
 import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
+import com.canchapp.movil.core.sesion.Rol
 import com.canchapp.movil.ui.componentes.MenuAdministrador
 import com.canchapp.movil.ui.componentes.NavegacionCliente
 import com.canchapp.movil.ui.componentes.SeccionCliente
@@ -54,6 +65,7 @@ import com.canchapp.movil.ui.componentes.SeccionAdministrador
  *
  * @param tokenRestablecer token del enlace `canchapp://restablecer-contrasena?token=…`, si se abrió uno
  * @param alUsarToken avisa que el enlace ya se abrió, para no abrirlo otra vez
+ * @param abrirAvisos se tocó una notificación push (RF-16): se abre «Avisos» del rol con sesión
  */
 /** Clave con la que el registro le pasa al login el correo de la cuenta creada. */
 private const val CLAVE_CORREO_REGISTRADO = "correo_registrado"
@@ -64,9 +76,12 @@ private const val CLAVE_RECARGAR = "recargar"
 fun CanchAppNavHost(
     tokenRestablecer: String? = null,
     alUsarToken: () -> Unit = {},
+    abrirAvisos: Boolean = false,
+    alAbrirAvisos: () -> Unit = {},
     viewModel: NavegacionViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val noLeidos by viewModel.noLeidos.collectAsStateWithLifecycle()
     // Sobrevive a cerrar la sesión y a rotar la pantalla hasta que el login muestre el aviso.
     var contrasenaRestablecida by rememberSaveable { mutableStateOf(false) }
 
@@ -94,6 +109,27 @@ fun CanchAppNavHost(
     }
 
     val nombre = (estado as? EstadoSesion.Activa)?.sesion?.usuario?.nombre.orEmpty()
+    val usuarioId = (estado as? EstadoSesion.Activa)?.sesion?.usuario?.id
+
+    // RF-16: desde Android 13 los push necesitan permiso. Se pide al entrar, solo si hay push configurado.
+    val contexto = LocalContext.current
+    val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(usuarioId) {
+        if (usuarioId != null && Push.activo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // RF-16: al tocar una notificación se abren los avisos del rol con sesión.
+    LaunchedEffect(abrirAvisos, estado) {
+        val activa = estado as? EstadoSesion.Activa ?: return@LaunchedEffect
+        if (!abrirAvisos) return@LaunchedEffect
+        val destino = if (activa.sesion.usuario.rol == Rol.ADMINISTRADOR) Destino.AvisosAdministrador else Destino.AvisosCliente
+        navController.navigate(destino) { launchSingleTop = true }
+        alAbrirAvisos()
+    }
 
     /**
      * Cambia de sección desde la barra inferior del cliente. «Reservar» es la base: «Mis reservas» se
@@ -103,6 +139,10 @@ fun CanchAppNavHost(
         when (seccion) {
             SeccionCliente.RESERVAR -> navController.popBackStack<Destino.Reservar>(inclusive = false)
             SeccionCliente.MIS_RESERVAS -> navController.navigate(Destino.MisReservas) {
+                popUpTo<Destino.Reservar>()
+                launchSingleTop = true
+            }
+            SeccionCliente.AVISOS -> navController.navigate(Destino.AvisosCliente) {
                 popUpTo<Destino.Reservar>()
                 launchSingleTop = true
             }
@@ -119,6 +159,7 @@ fun CanchAppNavHost(
             SeccionAdministrador.COMPROBANTES -> Destino.Comprobantes
             SeccionAdministrador.CANCHAS -> Destino.Canchas
             SeccionAdministrador.REPORTES -> Destino.Reportes
+            SeccionAdministrador.AVISOS -> Destino.AvisosAdministrador
             SeccionAdministrador.AJUSTES -> Destino.Ajustes
         }
         if (destino == Destino.Agenda) {
@@ -197,7 +238,7 @@ fun CanchAppNavHost(
         composable<Destino.Reservar> { entrada ->
             val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
                 .collectAsStateWithLifecycle()
-            NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente) {
+            NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente, noLeidos) {
                 DisponibilidadScreen(
                     alSalir = viewModel::cerrarSesion,
                     alPagar = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
@@ -212,7 +253,7 @@ fun CanchAppNavHost(
         composable<Destino.MisReservas> { entrada ->
             val recargar by entrada.savedStateHandle.getStateFlow(CLAVE_RECARGAR, false)
                 .collectAsStateWithLifecycle()
-            NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente) {
+            NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente, noLeidos) {
                 MisReservasScreen(
                     alAbrir = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
                     alIrAReservar = { irACliente(SeccionCliente.RESERVAR) },
@@ -255,17 +296,17 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.Agenda> {
-            MenuAdministrador(SeccionAdministrador.AGENDA, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+            MenuAdministrador(SeccionAdministrador.AGENDA, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 AgendaScreen(alAbrirMenu = abrirMenu)
             }
         }
         composable<Destino.Comprobantes> {
-            MenuAdministrador(SeccionAdministrador.COMPROBANTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+            MenuAdministrador(SeccionAdministrador.COMPROBANTES, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 ComprobantesScreen(alAbrirMenu = abrirMenu)
             }
         }
         composable<Destino.Canchas> {
-            MenuAdministrador(SeccionAdministrador.CANCHAS, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+            MenuAdministrador(SeccionAdministrador.CANCHAS, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 CanchasScreen(
                     alAbrirMenu = abrirMenu,
                     alNueva = { navController.navigate(Destino.CanchaFormulario()) },
@@ -281,13 +322,31 @@ fun CanchAppNavHost(
                 alGuardada = { navController.popBackStack() },
             )
         }
+        composable<Destino.AvisosCliente> {
+            NavegacionCliente(SeccionCliente.AVISOS, ::irACliente, noLeidos) {
+                AvisosScreen(alAbrir = { aviso -> if (aviso.reservaId != null) irACliente(SeccionCliente.MIS_RESERVAS) })
+            }
+        }
+        composable<Destino.AvisosAdministrador> {
+            MenuAdministrador(SeccionAdministrador.AVISOS, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
+                AvisosScreen(
+                    navegacion = { BotonMenu(abrirMenu) },
+                    alAbrir = { aviso ->
+                        when (aviso.tipo) {
+                            "COMPROBANTE_POR_VERIFICAR", "ALERTA_CANCELACION" -> irA(SeccionAdministrador.COMPROBANTES)
+                            "NUEVA_RESERVA", "RESERVA_CANCELADA" -> irA(SeccionAdministrador.AGENDA)
+                        }
+                    },
+                )
+            }
+        }
         composable<Destino.Reportes> {
-            MenuAdministrador(SeccionAdministrador.REPORTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+            MenuAdministrador(SeccionAdministrador.REPORTES, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 ReportesScreen(alAbrirMenu = abrirMenu)
             }
         }
         composable<Destino.Ajustes> {
-            MenuAdministrador(SeccionAdministrador.AJUSTES, nombre, ::irA, viewModel::cerrarSesion) { abrirMenu ->
+            MenuAdministrador(SeccionAdministrador.AJUSTES, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 AjustesScreen(alAbrirMenu = abrirMenu)
             }
         }

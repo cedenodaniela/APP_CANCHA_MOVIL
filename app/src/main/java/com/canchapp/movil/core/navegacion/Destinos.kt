@@ -54,6 +54,14 @@ sealed interface Destino {
     @Serializable
     data class CanchaFormulario(val id: Long = 0) : Destino
 
+    /** Pantalla 6 · Avisos del cliente, con la barra inferior (RF-16). */
+    @Serializable
+    data object AvisosCliente : Destino
+
+    /** Pantalla 6 · Avisos del administrador, con el menú lateral (RF-16). */
+    @Serializable
+    data object AvisosAdministrador : Destino
+
     /** Pantalla 11 · Reportes del administrador (RF-17). */
     @Serializable
     data object Reportes : Destino

@@ -5,6 +5,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.canchapp.movil.avisos.push.Push
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
 import javax.inject.Inject
@@ -20,6 +21,12 @@ class CanchAppApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject
     lateinit var clienteHttp: OkHttpClient
+
+    override fun onCreate() {
+        super.onCreate()
+        // Push (RF-16): solo si local.properties trae los datos de Firebase; si no, la app sigue sin push.
+        Push.iniciar(this)
+    }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

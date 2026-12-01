@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.canchapp.movil.avisos.push.ServicioPush
 import com.canchapp.movil.core.navegacion.CanchAppNavHost
 import com.canchapp.movil.core.navegacion.tokenDeEnlaceRecuperacion
 import com.canchapp.movil.core.red.PermisoRedLocal
@@ -22,6 +23,9 @@ class MainActivity : ComponentActivity() {
 
     /** Token del enlace de recuperación (RF-02) que todavía no se abrió. */
     private var tokenRestablecer by mutableStateOf<String?>(null)
+
+    /** Se tocó una notificación de aviso (RF-16): se abre la pantalla «Avisos». */
+    private var abrirAvisos by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +40,8 @@ class MainActivity : ComponentActivity() {
                 CanchAppNavHost(
                     tokenRestablecer = tokenRestablecer,
                     alUsarToken = { tokenRestablecer = null },
+                    abrirAvisos = abrirAvisos,
+                    alAbrirAvisos = { abrirAvisos = false },
                 )
             }
         }
@@ -49,5 +55,10 @@ class MainActivity : ComponentActivity() {
 
     private fun recibirEnlace(intent: Intent?) {
         intent?.data?.let(::tokenDeEnlaceRecuperacion)?.let { tokenRestablecer = it }
+        // Las notificaciones de FCM traen el tipo de aviso en los extras, igual que las que arma la app.
+        if (intent?.hasExtra(ServicioPush.EXTRA_TIPO) == true) {
+            intent.removeExtra(ServicioPush.EXTRA_TIPO)
+            abrirAvisos = true
+        }
     }
 }

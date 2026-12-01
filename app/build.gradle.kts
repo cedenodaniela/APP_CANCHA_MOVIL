@@ -19,6 +19,13 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Push (RF-16): datos de la app Android en el proyecto de Firebase, leídos de local.properties
+        // (no se versiona). Vacíos = la app funciona sin push.
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${propiedadLocal("canchapp.firebase.app_id")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${propiedadLocal("canchapp.firebase.api_key")}\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${propiedadLocal("canchapp.firebase.project_id")}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${propiedadLocal("canchapp.firebase.sender_id")}\"")
     }
 
     buildTypes {
@@ -81,6 +88,10 @@ dependencies {
     debugImplementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
 
+    // Notificaciones push (RF-16)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+
     // Fotos de canchas (RF-04): Coil las carga con el mismo OkHttp de la API, que lleva el JWT.
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
@@ -96,6 +107,14 @@ dependencies {
     androidTestImplementation(libs.androidx.test.junit)
     // Compose trae una versión vieja de Espresso que falla en Android 17 (InputManager.getInstance).
     androidTestImplementation(libs.androidx.test.espresso)
+}
+
+/** Una clave de local.properties, o vacío si no está. */
+fun propiedadLocal(clave: String): String {
+    val propiedades = Properties()
+    val archivo = rootProject.file("local.properties")
+    if (archivo.exists()) archivo.reader(Charsets.UTF_8).use { propiedades.load(it) }
+    return propiedades.getProperty(clave)?.trim().orEmpty()
 }
 
 /**
