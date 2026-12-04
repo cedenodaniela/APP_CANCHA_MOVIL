@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.canchapp.movil.R
 import com.canchapp.movil.ui.theme.CanchAppTheme
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasPantallaPendiente {
@@ -54,7 +55,7 @@ fun PantallaPendiente(
                 title = { Text(titulo) },
                 navigationIcon = { alAbrirMenu?.let { BotonMenu(it) } },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),

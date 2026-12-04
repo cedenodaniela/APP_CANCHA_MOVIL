@@ -62,7 +62,7 @@ import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
 import com.canchapp.movil.ui.componentes.BotonMenu
 import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.textoDe
-import com.canchapp.movil.ui.theme.Azul
+import com.canchapp.movil.ui.theme.Violeta
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
@@ -72,6 +72,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasComprobantes {
@@ -155,7 +156,7 @@ fun ComprobantesContenido(estado: EstadoComprobantes, acciones: AccionesComproba
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
@@ -234,7 +235,7 @@ private fun Tarjeta(c: ComprobantePendienteDto, alAbrir: () -> Unit) {
             if (c.cancelacionSolicitada) AlertaCancelacion()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.estado_en_verificacion), style = MaterialTheme.typography.labelLarge,
-                    color = Azul, fontWeight = FontWeight.SemiBold)
+                    color = Violeta, fontWeight = FontWeight.SemiBold)
                 hora(c.subidoEn)?.let {
                     Text(stringResource(R.string.texto_subido_a_las, it), style = MaterialTheme.typography.labelLarge, color = TextoSuave)
                 }

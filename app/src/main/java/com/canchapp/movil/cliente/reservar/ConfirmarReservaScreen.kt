@@ -65,6 +65,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasConfirmacion {
@@ -148,7 +149,7 @@ fun ConfirmarReservaContenido(estado: EstadoConfirmacion, acciones: AccionesConf
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),

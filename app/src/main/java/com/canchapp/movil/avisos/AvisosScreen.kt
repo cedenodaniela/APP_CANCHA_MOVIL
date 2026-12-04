@@ -53,7 +53,7 @@ import com.canchapp.movil.avisos.data.AvisoDto
 import com.canchapp.movil.ui.componentes.AlVolverAPantalla
 import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.DeslizarParaActualizar
-import com.canchapp.movil.ui.theme.Azul
+import com.canchapp.movil.ui.theme.Violeta
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
@@ -64,6 +64,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasAvisos {
@@ -144,7 +145,7 @@ fun AvisosContenido(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
@@ -288,7 +289,7 @@ private fun iconoDe(tipo: String): Pair<Int, Color> = when (tipo) {
     "PAGO_APROBADO", "SALDO_AGREGADO" -> R.drawable.ic_exito to Verde
     "COMPROBANTE_RECHAZADO", "RESERVA_EXPIRADA", "RESERVA_CANCELADA" -> R.drawable.ic_alerta to Rojo
     "POR_EXPIRAR", "ALERTA_CANCELACION" -> R.drawable.ic_alerta to Naranja
-    "COMPROBANTE_POR_VERIFICAR" -> R.drawable.ic_comprobante to Azul
+    "COMPROBANTE_POR_VERIFICAR" -> R.drawable.ic_comprobante to Violeta
     "RECORDATORIO_PARTIDO", "NUEVA_RESERVA" -> R.drawable.ic_agenda to Verde
     else -> R.drawable.ic_campana to Verde
 }

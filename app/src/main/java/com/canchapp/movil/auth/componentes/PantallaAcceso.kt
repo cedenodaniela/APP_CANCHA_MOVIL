@@ -36,7 +36,7 @@ import com.canchapp.movil.R
 import com.canchapp.movil.ui.theme.Borde
 import com.canchapp.movil.ui.theme.Fondo
 import com.canchapp.movil.ui.theme.Superficie
-import com.canchapp.movil.ui.theme.Verde
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Cuánto se monta la tarjeta sobre la franja verde. */
 private val SOLAPE = 48.dp
@@ -72,7 +72,7 @@ fun PantallaAcceso(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Verde, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                        .background(NegroAzulado, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
                         .statusBarsPadding()
                         .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = SOLAPE + 24.dp),
                     contentAlignment = Alignment.Center,

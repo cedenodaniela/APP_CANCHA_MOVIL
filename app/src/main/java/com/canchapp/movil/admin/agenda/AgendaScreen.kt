@@ -70,6 +70,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasAgenda {
@@ -140,7 +141,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
                 title = { Text(stringResource(R.string.titulo_agenda)) },
                 navigationIcon = { BotonMenu(acciones.alAbrirMenu) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
