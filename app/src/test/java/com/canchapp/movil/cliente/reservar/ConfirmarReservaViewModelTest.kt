@@ -36,15 +36,15 @@ class ConfirmarReservaViewModelTest {
     private val despachador = StandardTestDispatcher()
     private val repositorio = mockk<ReservasRepository>()
 
-    private val solicitud = SolicitudReservaDto(1, "2026-11-28", listOf("17:30", "18:00"))
+    private val solicitud = SolicitudReservaDto(1, "2026-11-28", listOf("17:00", "18:00"))
     private val cotizacion = CotizacionDto(
-        1, "Cancha 1", "2026-11-28", "17:30", "18:30", "22.50", 15,
+        1, "Cancha 1", "2026-11-28", "17:00", "19:00", "45.00", 15,
         listOf(OpcionPagoDto(MetodosPago.TRANSFERENCIA, true), OpcionPagoDto(MetodosPago.EFECTIVO, true)),
     )
     /** Lo que se envía al reservar: la solicitud con el método elegido. */
-    private val porTransferencia = SolicitudReservaDto(1, "2026-11-28", listOf("17:30", "18:00"), MetodosPago.TRANSFERENCIA)
-    private val creada = ReservaDto(9, 1, "Cancha 1", "2026-11-28", "17:30", "18:30", "PENDIENTE_COMPROBANTE",
-        "TRANSFERENCIA", "22.50", "2026-11-28T22:45:00Z")
+    private val porTransferencia = SolicitudReservaDto(1, "2026-11-28", listOf("17:00", "18:00"), MetodosPago.TRANSFERENCIA)
+    private val creada = ReservaDto(9, 1, "Cancha 1", "2026-11-28", "17:00", "19:00", "PENDIENTE_COMPROBANTE",
+        "TRANSFERENCIA", "45.00", "2026-11-28T22:45:00Z")
 
     @Before
     fun preparar() = Dispatchers.setMain(despachador)
@@ -68,7 +68,7 @@ class ConfirmarReservaViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.estado.value.cargando)
-        assertEquals("22.50", viewModel.estado.value.cotizacion?.total)
+        assertEquals("45.00", viewModel.estado.value.cotizacion?.total)
     }
 
     @Test
@@ -122,14 +122,14 @@ class ConfirmarReservaViewModelTest {
     @Test
     fun `dado un solo bloque, cuando se cotiza, entonces muestra el motivo que manda el backend`() = runTest(despachador) {
         coEvery { repositorio.cotizar(solicitud) } returns Result.failure(
-            errorDelServidor(400, "RESERVA_INVALIDA", "La reserva mínima es de 1 hora: elige al menos 2 bloques."),
+            errorDelServidor(400, "RESERVA_INVALIDA", "Elige al menos una hora."),
         )
 
         val viewModel = iniciado()
         advanceUntilIdle()
 
         assertEquals(
-            MensajeError.DelServidor("RESERVA_INVALIDA", "La reserva mínima es de 1 hora: elige al menos 2 bloques."),
+            MensajeError.DelServidor("RESERVA_INVALIDA", "Elige al menos una hora."),
             viewModel.estado.value.error,
         )
         assertFalse(viewModel.estado.value.horarioPerdido)
@@ -188,10 +188,10 @@ class ConfirmarReservaViewModelTest {
         runTest(despachador) {
             val conSaldo = porTransferencia.copy(usarSaldo = true)
             coEvery { repositorio.cotizar(solicitud) } returns Result.success(
-                cotizacion.copy(saldoDisponible = "30.00", saldoAplicable = "22.50", montoConSaldo = "0.00"),
+                cotizacion.copy(saldoDisponible = "50.00", saldoAplicable = "45.00", montoConSaldo = "0.00"),
             )
             coEvery { repositorio.reservar(conSaldo) } returns Result.success(
-                creada.copy(estado = "PAGADA", metodoPago = "SALDO_FAVOR", saldoAplicado = "22.50", montoAPagar = "0.00"),
+                creada.copy(estado = "PAGADA", metodoPago = "SALDO_FAVOR", saldoAplicado = "45.00", montoAPagar = "0.00"),
             )
             val viewModel = iniciado()
             advanceUntilIdle()

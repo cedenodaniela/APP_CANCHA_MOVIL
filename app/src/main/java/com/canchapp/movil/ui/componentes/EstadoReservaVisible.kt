@@ -3,7 +3,7 @@ package com.canchapp.movil.ui.componentes
 import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import com.canchapp.movil.R
-import com.canchapp.movil.ui.theme.Azul
+import com.canchapp.movil.ui.theme.Violeta
 import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
 import com.canchapp.movil.ui.theme.TextoSuave
@@ -18,7 +18,7 @@ data class EstadoReservaVisible(@StringRes val texto: Int, val color: Color)
 /** @param estado el `estado` que manda el backend, por ejemplo `PENDIENTE_COMPROBANTE` */
 fun estadoReservaVisible(estado: String): EstadoReservaVisible = when (estado) {
     "PENDIENTE_COMPROBANTE" -> EstadoReservaVisible(R.string.estado_pendiente_comprobante, Naranja)
-    "EN_VERIFICACION" -> EstadoReservaVisible(R.string.estado_en_verificacion, Azul)
+    "EN_VERIFICACION" -> EstadoReservaVisible(R.string.estado_en_verificacion, Violeta)
     "CONFIRMADA" -> EstadoReservaVisible(R.string.estado_confirmada, Verde)
     "PAGADA" -> EstadoReservaVisible(R.string.estado_pagada, Verde)
     "COMPLETADA" -> EstadoReservaVisible(R.string.estado_completada, TextoSuave)

@@ -58,8 +58,8 @@ class DisponibilidadViewModelTest {
 
     private fun cancha(id: Long, vararg bloques: BloqueDisponibleDto) = CanchaDisponibleDto(id, "Cancha $id", bloques.toList())
 
-    private val libre = BloqueDisponibleDto("10:00", "10:30", false, "10.00")
-    private val ocupado = BloqueDisponibleDto("10:30", "11:00", true, "10.00")
+    private val libre = BloqueDisponibleDto("10:00", "11:00", false, "20.00")
+    private val ocupado = BloqueDisponibleDto("11:00", "12:00", true, "20.00")
 
     @Test
     fun `dado el backend, cuando entra la pantalla, entonces consulta hoy y muestra la primera cancha`() = runTest(despachador) {
@@ -193,14 +193,14 @@ class DisponibilidadViewModelTest {
 
     @Test
     fun `dados dos bloques elegidos, cuando se desliza para actualizar y otro cliente tomó uno, entonces solo queda el libre`() = runTest(despachador) {
-        val a = BloqueDisponibleDto("10:00", "10:30", false, "10.00")
-        val b = BloqueDisponibleDto("10:30", "11:00", false, "10.00")
+        val a = BloqueDisponibleDto("10:00", "11:00", false, "20.00")
+        val b = BloqueDisponibleDto("11:00", "12:00", false, "20.00")
         coEvery { repositorio.consultar(null) } returns Result.success(respuesta(hoy, cancha(1, a, b)))
         coEvery { repositorio.consultar(hoy) } returns Result.success(respuesta(hoy, cancha(1, a, b.copy(ocupado = true))))
         val viewModel = DisponibilidadViewModel(repositorio, reservas)
         advanceUntilIdle()
         viewModel.alternarBloque("10:00")
-        viewModel.alternarBloque("10:30")
+        viewModel.alternarBloque("11:00")
 
         viewModel.refrescar()
         assertTrue(viewModel.estado.value.refrescando)

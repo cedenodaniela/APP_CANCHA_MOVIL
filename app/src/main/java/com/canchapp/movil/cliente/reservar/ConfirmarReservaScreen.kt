@@ -65,6 +65,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasConfirmacion {
@@ -148,7 +149,7 @@ fun ConfirmarReservaContenido(estado: EstadoConfirmacion, acciones: AccionesConf
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
@@ -455,7 +456,7 @@ private fun ConfirmarReservaPreview() {
             estado = EstadoConfirmacion(
                 cargando = false,
                 cotizacion = CotizacionDto(
-                    1, "Cancha 1", "2026-11-28", "17:30", "18:30", "22.50", 15,
+                    1, "Cancha 1", "2026-11-28", "17:00", "19:00", "45.00", 15,
                     listOf(
                         OpcionPagoDto(MetodosPago.TRANSFERENCIA, true),
                         OpcionPagoDto(MetodosPago.EFECTIVO, false, "Ya tienes una reserva en efectivo por pagar."),
@@ -474,8 +475,8 @@ private fun ReservaCreadaPreview() {
         ConfirmarReservaContenido(
             estado = EstadoConfirmacion(
                 cargando = false,
-                creada = ReservaDto(9, 1, "Cancha 1", "2026-11-28", "17:30", "18:30", "PENDIENTE_COMPROBANTE",
-                    "TRANSFERENCIA", "22.50", "2026-11-28T15:15:00Z"),
+                creada = ReservaDto(9, 1, "Cancha 1", "2026-11-28", "17:00", "19:00", "PENDIENTE_COMPROBANTE",
+                    "TRANSFERENCIA", "45.00", "2026-11-28T15:15:00Z"),
             ),
             acciones = AccionesConfirmacion(),
         )

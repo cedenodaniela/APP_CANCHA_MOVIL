@@ -39,8 +39,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.canchapp.movil.R
 import com.canchapp.movil.ui.theme.CanchAppTheme
-import com.canchapp.movil.ui.theme.Verde
 import kotlinx.coroutines.launch
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Secciones principales del administrador en la app, en el orden del menú. */
 enum class SeccionAdministrador(@StringRes val titulo: Int, @DrawableRes val icono: Int) {
@@ -153,7 +153,7 @@ fun CabeceraMenu(nombre: String, @StringRes rol: Int) {
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Verde)
+            .background(NegroAzulado)
             .statusBarsPadding()
             .padding(20.dp),
     ) {

@@ -65,6 +65,7 @@ import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Verde
 import java.time.LocalDate
 import java.time.ZoneId
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Pestañas de la pantalla 9: canchas (RF-04), y horario, tarifas y bloqueos (RF-05). */
 enum class PestanaCanchas(@StringRes val titulo: Int) {
@@ -201,7 +202,7 @@ fun CanchasContenido(
                     BotonMenu(acciones.alAbrirMenu)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),

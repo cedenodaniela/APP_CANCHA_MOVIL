@@ -66,7 +66,7 @@ import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.TipoAviso
 import com.canchapp.movil.ui.componentes.rememberSelectorFoto
 import com.canchapp.movil.ui.componentes.textoDe
-import com.canchapp.movil.ui.theme.Azul
+import com.canchapp.movil.ui.theme.Violeta
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.Rojo
@@ -77,6 +77,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasPago {
@@ -150,7 +151,7 @@ fun PagoContenido(estado: EstadoPago, acciones: AccionesPago) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
@@ -355,7 +356,7 @@ private fun Enviado(reserva: ReservaDetalleDto, alTerminar: () -> Unit) {
         stringResource(R.string.estado_en_verificacion),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        color = Azul,
+        color = Violeta,
     )
     Text("${reserva.cancha} · ${reserva.inicio} – ${reserva.fin} · $${reserva.total}", style = MaterialTheme.typography.bodyLarge)
     BotonFinal(R.string.accion_listo, EtiquetasPago.LISTO, alTerminar)

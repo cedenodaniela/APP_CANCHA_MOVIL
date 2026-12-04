@@ -25,6 +25,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -170,8 +171,9 @@ class HorariosViewModelsTest {
 
     @Test
     fun `dadas las horas que se ofrecen, cuando se listan, entonces van de 00 00 a 24 00 cada media hora`() {
-        assertEquals(49, HORAS_DEL_DIA.size)
-        assertEquals("17:30", HORAS_DEL_DIA[35])
+        assertEquals(25, HORAS_DEL_DIA.size)
+        assertEquals("17:00", HORAS_DEL_DIA[17])
+        assertFalse(HORAS_DEL_DIA.any { it.endsWith(":30") })
         assertEquals("24:00", HORAS_DEL_DIA.last())
     }
 }

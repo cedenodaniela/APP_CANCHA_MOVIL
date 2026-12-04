@@ -49,6 +49,7 @@ import com.canchapp.movil.ui.componentes.Aviso
 import com.canchapp.movil.ui.componentes.rememberSelectorFoto
 import com.canchapp.movil.ui.componentes.textoDe
 import com.canchapp.movil.ui.theme.CanchAppTheme
+import com.canchapp.movil.ui.theme.NegroAzulado
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasFormularioCancha {
@@ -125,7 +126,7 @@ fun CanchaFormularioContenido(estado: EstadoFormularioCancha, acciones: Acciones
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),

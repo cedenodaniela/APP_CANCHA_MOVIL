@@ -65,12 +65,16 @@ import com.canchapp.movil.ui.theme.Naranja
 import com.canchapp.movil.ui.theme.CanchAppTheme
 import com.canchapp.movil.ui.theme.Superficie
 import com.canchapp.movil.ui.theme.TextoSuave
-import com.canchapp.movil.ui.theme.Verde
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.canchapp.movil.ui.theme.NegroAzulado
+import com.canchapp.movil.ui.theme.VerdeTierno
+import com.canchapp.movil.ui.theme.VerdeOscuro
+import com.canchapp.movil.ui.theme.VerdeArbol
+import com.canchapp.movil.ui.theme.Celeste
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasDisponibilidad {
@@ -154,7 +158,7 @@ fun DisponibilidadContenido(estado: EstadoDisponibilidad, acciones: AccionesDisp
                 title = { Text(stringResource(R.string.titulo_reservar)) },
                 navigationIcon = { BotonMenu(acciones.alAbrirMenu) },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = NegroAzulado,
                     titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
@@ -347,8 +351,8 @@ private fun CeldaBloque(
 ) {
     val (fondo, contenido, borde) = when {
         bloque.ocupado -> Triple(Borde, TextoSuave, null)
-        elegido -> Triple(Verde, Color.White, null)
-        else -> Triple(Superficie, Verde, BorderStroke(1.dp, Verde))
+        elegido -> Triple(VerdeTierno, VerdeOscuro, BorderStroke(2.dp, VerdeArbol))
+        else -> Triple(Superficie, NegroAzulado, BorderStroke(1.dp, Celeste))
     }
     val estadoTexto = stringResource(
         when {
@@ -432,16 +436,16 @@ private fun DisponibilidadPreview() {
                         1,
                         "Cancha 1",
                         listOf(
-                            BloqueDisponibleDto("17:00", "17:30", false, "10.00"),
-                            BloqueDisponibleDto("17:30", "18:00", false, "10.00"),
-                            BloqueDisponibleDto("18:00", "18:30", true, "12.50"),
-                            BloqueDisponibleDto("18:30", "19:00", false, "12.50"),
+                            BloqueDisponibleDto("16:00", "17:00", false, "20.00"),
+                            BloqueDisponibleDto("17:00", "18:00", false, "20.00"),
+                            BloqueDisponibleDto("18:00", "19:00", true, "25.00"),
+                            BloqueDisponibleDto("19:00", "20:00", false, "25.00"),
                         ),
                     ),
                     CanchaDisponibleDto(2, "Cancha 2", emptyList()),
                 ),
                 canchaId = 1,
-                seleccionados = setOf("17:30"),
+                seleccionados = setOf("17:00"),
             ),
             acciones = AccionesDisponibilidad(),
         )
