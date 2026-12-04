@@ -22,8 +22,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** Horas que se pueden elegir: de 00:00 a 24:00, cada 30 minutos, como las acepta el backend (RN-01). */
-val HORAS_DEL_DIA: List<String> = (0..48).map { "%02d:%02d".format(it / 2, (it % 2) * 30) }
+/** Horas que se pueden elegir: de 00:00 a 24:00, en punto, como las acepta el backend (RN-01: bloques de 1 hora). */
+val HORAS_DEL_DIA: List<String> = (0..24).map { "%02d:00".format(it) }
 
 /** Días tal como los nombra la API, de lunes a domingo. */
 val DIAS_API = listOf("LUNES", "MARTES", "MIERCOLES", "JUEVES", "VIERNES", "SABADO", "DOMINGO")
