@@ -32,7 +32,8 @@ object RelojServidor {
 
     fun ahora(): Instant = Instant.ofEpochMilli(relojCelular()).plus(desfase)
 
-    fun hoy(): LocalDate = LocalDate.ofInstant(ahora(), ZONA_COMPLEJO)
+    // atZone(...).toLocalDate() y no LocalDate.ofInstant, que pide Android 14 (minSdk 26).
+    fun hoy(): LocalDate = ahora().atZone(ZONA_COMPLEJO).toLocalDate()
 
     /**
      * @param horaServidor la cabecera `Date` de una respuesta
