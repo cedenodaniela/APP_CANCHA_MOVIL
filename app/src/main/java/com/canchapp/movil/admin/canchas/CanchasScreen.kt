@@ -1,5 +1,6 @@
 package com.canchapp.movil.admin.canchas
 
+import com.canchapp.movil.core.red.RelojServidor
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -139,7 +140,7 @@ fun CanchasScreen(
                 }
                 PestanaCanchas.BLOQUEOS -> {
                     val e by bloqueosVm.estado.collectAsStateWithLifecycle()
-                    val hoy = LocalDate.now(ZONA_COMPLEJO)
+                    val hoy = RelojServidor.hoy()
                     BloqueosSeccion(
                         e,
                         AccionesBloqueos(

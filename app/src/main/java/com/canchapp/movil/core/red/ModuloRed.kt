@@ -44,6 +44,8 @@ object ModuloRed {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .addInterceptor(InterceptorAutenticacion(fuenteSesion, urlApi))
+            // La hora del backend para contadores y «hoy», no la del celular.
+            .addInterceptor(InterceptorRelojServidor())
             .apply { RegistroHttp.agregar(this) }
             .build()
 
