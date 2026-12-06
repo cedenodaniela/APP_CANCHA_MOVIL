@@ -203,6 +203,7 @@
     <string name="bloque_elegido">Elegido</string>
     <string name="libre">Libre</string>
     <string name="ocupado">Ocupado</string>
+    <string name="bloqueado">Bloqueado</string>
     <plurals name="accion_continuar_bloques">
         <item quantity="one">Continuar · %d hora</item>
         <item quantity="other">Continuar · %d horas</item>

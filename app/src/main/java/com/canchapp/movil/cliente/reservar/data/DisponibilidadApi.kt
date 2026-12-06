@@ -28,7 +28,15 @@ data class BloqueDisponibleDto(
     val fin: String,
     val ocupado: Boolean,
     val precio: String,
-)
+    /**
+     * `LIBRE`, `RESERVADO` o `BLOQUEADO` (lo cerró el administrador). Un backend anterior no lo envía:
+     * entonces solo se sabe si está [ocupado].
+     */
+    val estado: String? = null,
+) {
+    /** El administrador lo cerró (mantenimiento, evento): no es una reserva de otro cliente. */
+    val bloqueado: Boolean get() = estado == "BLOQUEADO"
+}
 
 /**
  * Disponibilidad de las canchas activas para una fecha (RF-06).
