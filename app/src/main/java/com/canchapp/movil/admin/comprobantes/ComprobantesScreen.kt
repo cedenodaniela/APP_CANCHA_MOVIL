@@ -1,5 +1,7 @@
 package com.canchapp.movil.admin.comprobantes
 
+import androidx.compose.material3.Tab
+import androidx.compose.material3.PrimaryTabRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -84,6 +86,9 @@ object EtiquetasComprobantes {
     fun tarjeta(reservaId: Long) = "comprobantes_tarjeta_$reservaId"
 }
 
+/** Las dos pestañas de Comprobantes: lo que falta revisar y el historial (RF-09). */
+enum class PestanaComprobantes { POR_REVISAR, HISTORIAL }
+
 /** Lo que el administrador puede hacer en la pantalla de comprobantes. */
 data class AccionesComprobantes(
     val alAbrirMenu: () -> Unit = {},
@@ -112,15 +117,19 @@ private val MOTIVOS_RAPIDOS = listOf(
 /**
  * Pantalla 8 · Comprobantes del administrador (RF-09).
  *
- * Lista los comprobantes en verificación, del que espera más al más reciente. Al abrir uno se ve la
- * foto grande con el monto esperado, y se aprueba o se rechaza con motivo (RN-06), siempre con
- * confirmación.
+ * «Por revisar» lista los comprobantes en verificación, del que espera más al más reciente. Al abrir uno
+ * se ve la foto grande con el monto esperado, y se aprueba o se rechaza con motivo (RN-06), siempre con
+ * confirmación. «Historial» muestra los aprobados y rechazados, con quién y cuándo los revisó.
  */
 @Composable
 fun ComprobantesScreen(alAbrirMenu: () -> Unit, viewModel: ComprobantesViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    var pestana by rememberSaveable { mutableStateOf(PestanaComprobantes.POR_REVISAR) }
     AlVolverAPantalla(viewModel::alVolver)
     ComprobantesContenido(
+        pestana = pestana,
+        alElegirPestana = { pestana = it },
+        historial = { HistorialComprobantesScreen() },
         estado = estado,
         acciones = AccionesComprobantes(
             alAbrirMenu = alAbrirMenu,
@@ -138,7 +147,13 @@ fun ComprobantesScreen(alAbrirMenu: () -> Unit, viewModel: ComprobantesViewModel
 /** Comprobantes sin estado propio: se prueba y se previsualiza con cualquier [EstadoComprobantes]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ComprobantesContenido(estado: EstadoComprobantes, acciones: AccionesComprobantes) {
+fun ComprobantesContenido(
+    estado: EstadoComprobantes,
+    acciones: AccionesComprobantes,
+    pestana: PestanaComprobantes = PestanaComprobantes.POR_REVISAR,
+    alElegirPestana: (PestanaComprobantes) -> Unit = {},
+    historial: @Composable () -> Unit = {},
+) {
     val abierto = estado.seleccionado
     BackHandler(enabled = abierto != null, onBack = acciones.alCerrar)
 
@@ -163,12 +178,38 @@ fun ComprobantesContenido(estado: EstadoComprobantes, acciones: AccionesComproba
             )
         },
     ) { relleno ->
-        DeslizarParaActualizar(
-            refrescando = estado.refrescando,
-            alRefrescar = acciones.alRefrescar,
-            modifier = Modifier
+        Column(
+            Modifier
                 .fillMaxSize()
                 .padding(relleno),
+        ) {
+        if (abierto == null) {
+            PrimaryTabRow(selectedTabIndex = pestana.ordinal) {
+                Tab(
+                    selected = pestana == PestanaComprobantes.POR_REVISAR,
+                    onClick = { alElegirPestana(PestanaComprobantes.POR_REVISAR) },
+                    text = {
+                        Text(
+                            if (estado.pendientes.isEmpty()) stringResource(R.string.pestana_por_revisar)
+                            else "${stringResource(R.string.pestana_por_revisar)} (${estado.pendientes.size})",
+                        )
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+                Tab(
+                    selected = pestana == PestanaComprobantes.HISTORIAL,
+                    onClick = { alElegirPestana(PestanaComprobantes.HISTORIAL) },
+                    text = { Text(stringResource(R.string.pestana_historial_comprobantes)) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+        if (abierto == null && pestana == PestanaComprobantes.HISTORIAL) {
+            historial()
+        } else DeslizarParaActualizar(
+            refrescando = estado.refrescando,
+            alRefrescar = acciones.alRefrescar,
+            modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 modifier = Modifier
@@ -180,6 +221,7 @@ fun ComprobantesContenido(estado: EstadoComprobantes, acciones: AccionesComproba
             ) {
                 if (abierto == null) Lista(estado, acciones) else Detalle(abierto, estado, acciones)
             }
+        }
         }
     }
 }

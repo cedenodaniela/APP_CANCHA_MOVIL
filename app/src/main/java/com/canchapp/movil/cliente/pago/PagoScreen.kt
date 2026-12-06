@@ -1,5 +1,6 @@
 package com.canchapp.movil.cliente.pago
 
+import com.canchapp.movil.core.red.RelojServidor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -272,16 +273,16 @@ private fun Pendiente(reserva: ReservaDetalleDto, estado: EstadoPago, acciones: 
 }
 
 /**
- * Minutos y segundos que faltan para la hora límite del backend. La app no calcula el plazo: solo
- * resta la hora actual a esa hora. Al llegar a cero vuelve a preguntar al backend, que expira la
- * reserva (RN-05).
+ * Tiempo que falta para la hora límite del backend. La app no calcula el plazo: solo resta la hora
+ * actual a esa hora, y la hora actual es la del backend ([RelojServidor]), no la del celular. Al llegar a
+ * cero vuelve a preguntar al backend, que expira la reserva (RN-05).
  */
 @Composable
 private fun Contador(venceEn: String, alTerminar: () -> Unit) {
     val limite = remember(venceEn) { runCatching { Instant.parse(venceEn) }.getOrNull() } ?: return
-    val restante by produceState(Duration.between(Instant.now(), limite), limite) {
+    val restante by produceState(Duration.between(RelojServidor.ahora(), limite), limite) {
         while (true) {
-            value = Duration.between(Instant.now(), limite)
+            value = Duration.between(RelojServidor.ahora(), limite)
             if (value.isNegative || value.isZero) break
             delay(1_000)
         }
@@ -289,7 +290,6 @@ private fun Contador(venceEn: String, alTerminar: () -> Unit) {
     val terminado = restante.isNegative || restante.isZero
     LaunchedEffect(terminado) { if (terminado) alTerminar() }
 
-    val segundos = maxOf(0L, restante.seconds)
     Surface(
         color = Naranja,
         contentColor = Color.White,
@@ -301,7 +301,7 @@ private fun Contador(venceEn: String, alTerminar: () -> Unit) {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.estado_pendiente_comprobante), style = MaterialTheme.typography.labelLarge)
             Text(
-                "%02d:%02d".format(segundos / 60, segundos % 60),
+                tiempoRestante(restante),
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 // Los lectores de pantalla anuncian el tiempo sin interrumpir cada segundo.
@@ -313,6 +313,15 @@ private fun Contador(venceEn: String, alTerminar: () -> Unit) {
             )
         }
     }
+}
+
+/** «14:32» si falta menos de una hora; «1:05:20» si falta más. Nunca negativo. */
+internal fun tiempoRestante(restante: Duration): String {
+    val segundos = maxOf(0L, restante.seconds)
+    val horas = segundos / 3600
+    val minutos = (segundos % 3600) / 60
+    val resto = segundos % 60
+    return if (horas > 0) "%d:%02d:%02d".format(horas, minutos, resto) else "%02d:%02d".format(minutos, resto)
 }
 
 @Composable

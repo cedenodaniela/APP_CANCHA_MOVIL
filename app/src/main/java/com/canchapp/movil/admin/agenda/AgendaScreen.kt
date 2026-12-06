@@ -1,5 +1,6 @@
 package com.canchapp.movil.admin.agenda
 
+import com.canchapp.movil.core.red.RelojServidor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -194,7 +195,7 @@ fun AgendaContenido(estado: EstadoAgenda, acciones: AccionesAgenda) {
 @Composable
 private fun SelectorDia(estado: EstadoAgenda, acciones: AccionesAgenda) {
     val fecha = estado.fecha
-    val esHoy = fecha == LocalDate.now(ZONA)
+    val esHoy = fecha == RelojServidor.hoy()
     Row(
         modifier = Modifier
             .widthIn(max = 600.dp)

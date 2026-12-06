@@ -1,5 +1,7 @@
 package com.canchapp.movil.cliente.reservar
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -339,8 +341,9 @@ private fun Grilla(bloques: List<BloqueDisponibleDto>, seleccionados: Set<String
 }
 
 /**
- * Un bloque con color y texto (no solo color): libre, ocupado o elegido, y su precio. Un bloque
- * ocupado no se puede tocar.
+ * Un bloque con color y texto (no solo color): libre, ocupado (otra reserva), bloqueado (lo cerró el
+ * administrador, con candado) o elegido, y su precio. Ocupado y bloqueado no se pueden tocar. El motivo de
+ * un bloqueo no se muestra: es información interna del complejo.
  */
 @Composable
 private fun CeldaBloque(
@@ -350,12 +353,14 @@ private fun CeldaBloque(
     modifier: Modifier = Modifier,
 ) {
     val (fondo, contenido, borde) = when {
+        bloque.bloqueado -> Triple(FondoBloqueado, NegroAzulado, BorderStroke(1.dp, TextoSuave))
         bloque.ocupado -> Triple(Borde, TextoSuave, null)
         elegido -> Triple(VerdeTierno, VerdeOscuro, BorderStroke(2.dp, VerdeArbol))
         else -> Triple(Superficie, NegroAzulado, BorderStroke(1.dp, Celeste))
     }
     val estadoTexto = stringResource(
         when {
+            bloque.bloqueado -> R.string.bloqueado
             bloque.ocupado -> R.string.ocupado
             elegido -> R.string.bloque_elegido
             else -> R.string.libre
@@ -377,14 +382,23 @@ private fun CeldaBloque(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("${bloque.inicio} – ${bloque.fin}", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-            Text(
-                if (bloque.ocupado) estadoTexto else "$estadoTexto · $${bloque.precio}",
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (bloque.bloqueado) {
+                    Icon(painterResource(R.drawable.ic_candado), contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    if (bloque.ocupado) estadoTexto else "$estadoTexto · $${bloque.precio}",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
+
+/** Fondo de un bloque bloqueado: gris neutro, distinto del celeste de un bloque reservado. */
+private val FondoBloqueado = Color(0xFFDDE1E6)
 
 @Composable
 private fun Cargando() {
@@ -436,9 +450,9 @@ private fun DisponibilidadPreview() {
                         1,
                         "Cancha 1",
                         listOf(
-                            BloqueDisponibleDto("16:00", "17:00", false, "20.00"),
+                            BloqueDisponibleDto("16:00", "17:00", true, "20.00", "BLOQUEADO"),
                             BloqueDisponibleDto("17:00", "18:00", false, "20.00"),
-                            BloqueDisponibleDto("18:00", "19:00", true, "25.00"),
+                            BloqueDisponibleDto("18:00", "19:00", true, "25.00", "RESERVADO"),
                             BloqueDisponibleDto("19:00", "20:00", false, "25.00"),
                         ),
                     ),

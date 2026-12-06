@@ -1,5 +1,6 @@
 package com.canchapp.movil.cliente.misreservas
 
+import com.canchapp.movil.core.red.RelojServidor
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -362,7 +363,7 @@ private fun Tarjeta(r: ReservaDetalleDto, proxima: Boolean, alAbrir: () -> Unit)
 @Composable
 private fun fecha(texto: String, proxima: Boolean): String {
     val dia = runCatching { LocalDate.parse(texto) }.getOrNull() ?: return texto
-    val hoy = LocalDate.now(ZONA)
+    val hoy = RelojServidor.hoy()
     return when {
         proxima && dia == hoy -> stringResource(R.string.fecha_hoy)
         proxima && dia == hoy.plusDays(1) -> stringResource(R.string.fecha_manana)
