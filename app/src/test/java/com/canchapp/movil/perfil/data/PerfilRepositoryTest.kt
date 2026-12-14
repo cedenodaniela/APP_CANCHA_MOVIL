@@ -114,9 +114,16 @@ class PerfilRepositoryTest {
     }
 
     @Test
-    fun `dada la contrasena actual correcta, cuando la cambia, entonces el 204 es un exito`() = runTest {
-        servidor.enqueue(MockResponse.Builder().code(204).build())
+    fun `dada la contrasena actual correcta, cuando la cambia, entonces recibe el token nuevo (DERCAS 0_8)`() = runTest {
+        servidor.enqueue(
+            MockResponse.Builder().code(200).addHeader("Content-Type", "application/json")
+                .body("""{"token":"token-nuevo","expiraEn":"2026-12-15T10:00:00Z","usuario":{"id":7,"nombre":"Ana","rol":"CLIENTE"}}""")
+                .build(),
+        )
 
-        assertTrue(repositorio.cambiarContrasena("actual-123", "nueva-1234").isSuccess)
+        val resultado = repositorio.cambiarContrasena("actual-123", "nueva-1234")
+
+        assertTrue(resultado.isSuccess)
+        assertEquals("token-nuevo", resultado.getOrThrow().token)
     }
 }

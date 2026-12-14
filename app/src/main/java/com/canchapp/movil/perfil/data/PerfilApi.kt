@@ -1,5 +1,6 @@
 package com.canchapp.movil.perfil.data
 
+import com.canchapp.movil.auth.data.RespuestaLogin
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -50,7 +51,10 @@ interface PerfilApi {
     @PATCH("usuarios/me")
     suspend fun actualizar(@Body datos: ActualizacionPerfilDto): PerfilDto
 
-    /** 204; 400 `CONTRASENA_ACTUAL_INCORRECTA` o `DATOS_INVALIDOS` si la nueva es corta. */
+    /**
+     * 200 con un token nuevo: el cambio cierra las demás sesiones, también la de este token (DERCAS 0.8).
+     * 400 `CONTRASENA_ACTUAL_INCORRECTA` o `DATOS_INVALIDOS` si la nueva es corta.
+     */
     @PUT("usuarios/me/contrasena")
-    suspend fun cambiarContrasena(@Body cambio: CambioContrasenaDto)
+    suspend fun cambiarContrasena(@Body cambio: CambioContrasenaDto): RespuestaLogin
 }

@@ -1,5 +1,7 @@
 package com.canchapp.movil.perfil
 
+import com.canchapp.movil.core.sesion.Sesion
+import com.canchapp.movil.core.sesion.SesionRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.canchapp.movil.core.red.MensajeError
@@ -35,6 +37,7 @@ data class EstadoCambioContrasena(
 @HiltViewModel
 class CambiarContrasenaViewModel @Inject constructor(
     private val perfiles: PerfilRepository,
+    private val sesiones: SesionRepository,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoCambioContrasena())
@@ -56,8 +59,12 @@ class CambiarContrasenaViewModel @Inject constructor(
         _estado.update { it.copy(enviando = true, error = null) }
         viewModelScope.launch {
             perfiles.cambiarContrasena(e.actual, e.nueva)
-                // Las contraseñas no se quedan en memoria después del cambio.
-                .onSuccess { _estado.value = EstadoCambioContrasena(cambiada = true) }
+                .onSuccess { respuesta ->
+                    // El backend cerró las demás sesiones, también la de este token: se sigue con el nuevo.
+                    sesiones.guardar(Sesion(respuesta.token, respuesta.usuario))
+                    // Las contraseñas no se quedan en memoria después del cambio.
+                    _estado.value = EstadoCambioContrasena(cambiada = true)
+                }
                 .onFailure { falla -> _estado.update { it.copy(enviando = false, error = falla.aMensajeError()) } }
         }
     }
