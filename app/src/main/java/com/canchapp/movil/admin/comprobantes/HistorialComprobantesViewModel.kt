@@ -58,7 +58,9 @@ class HistorialComprobantesViewModel @Inject constructor(
         cargar(ModoCarga.COMPLETA)
         // RNF-14: una revisión hecha en el panel aparece sin actualizar a mano.
         viewModelScope.launch {
-            tiempoReal.cambios.collect {
+            tiempoReal.cambios.collect { cambio ->
+                // Los bloqueos no tocan los comprobantes.
+                if (cambio is CambioEnVivo.Disponibilidad) return@collect
                 val e = _estado.value
                 if (e.cargando || e.refrescando) return@collect
                 cargar(ModoCarga.SILENCIOSA)

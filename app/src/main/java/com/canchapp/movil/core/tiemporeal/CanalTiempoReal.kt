@@ -10,8 +10,11 @@ import java.time.LocalDate
  */
 sealed interface CambioEnVivo {
 
-    /** Cambió el horario de esa cancha en ese día: otra persona reservó, pagó o liberó un bloque. */
-    data class Disponibilidad(val canchaId: Long, val fecha: LocalDate) : CambioEnVivo
+    /**
+     * Cambió el horario de ese día: alguien reservó, pagó o liberó un bloque, o el administrador creó o
+     * quitó un bloqueo. [canchaId] es `null` si el bloqueo es de todo el complejo.
+     */
+    data class Disponibilidad(val canchaId: Long?, val fecha: LocalDate) : CambioEnVivo
 
     /**
      * Una reserva se creó o cambió de estado. El cliente recibe solo las suyas; el administrador, todas

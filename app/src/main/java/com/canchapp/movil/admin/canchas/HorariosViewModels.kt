@@ -13,6 +13,9 @@ import com.canchapp.movil.admin.canchas.data.SolicitudTarifa
 import com.canchapp.movil.admin.canchas.data.TarifaDto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -214,10 +217,21 @@ data class EstadoBloqueos(
 class BloqueosViewModel @Inject constructor(
     private val horarios: HorariosRepository,
     private val canchas: CanchasRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoBloqueos())
     val estado: StateFlow<EstadoBloqueos> = _estado.asStateFlow()
+
+    init {
+        // RNF-14: un bloqueo creado o quitado desde el panel aparece sin actualizar a mano.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect { cambio ->
+                if (cambio is CambioEnVivo.Reserva || _estado.value.cargando) return@collect
+                cargar()
+            }
+        }
+    }
 
     fun cargar() {
         _estado.update { it.copy(cargando = it.bloqueos.isEmpty() && it.canchas.isEmpty(), errorCarga = null) }
