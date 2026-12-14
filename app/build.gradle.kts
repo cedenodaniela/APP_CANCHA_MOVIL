@@ -95,6 +95,9 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
+    // Cliente STOMP del tiempo real (RNF-14) sobre el mismo OkHttp de la API.
+    implementation(libs.krossbow.stomp.core)
+    implementation(libs.krossbow.websocket.okhttp)
     debugImplementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
 

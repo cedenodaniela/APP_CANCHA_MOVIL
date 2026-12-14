@@ -10,6 +10,9 @@ import com.canchapp.movil.cliente.reservar.data.ReservasRepository
 import com.canchapp.movil.core.imagenes.PreparadorFoto
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,12 +59,23 @@ data class EstadoPago(
 class PagoViewModel @Inject constructor(
     private val reservas: ReservasRepository,
     private val preparador: PreparadorFoto,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoPago())
     val estado: StateFlow<EstadoPago> = _estado.asStateFlow()
 
     private var reservaId: Long? = null
+
+    init {
+        // RNF-14: el administrador aprobó o rechazó el comprobante, o la reserva expiró: se ve al instante.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect { cambio ->
+                val esta = cambio is CambioEnVivo.Reserva && cambio.reservaId == reservaId
+                if (esta || cambio == CambioEnVivo.Reconectado) cargar()
+            }
+        }
+    }
 
     /** Solo actúa la primera vez: al girar la pantalla no se vuelve a consultar. */
     fun iniciar(id: Long) {

@@ -9,6 +9,9 @@ import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +44,7 @@ data class EstadoHistorial(
 @HiltViewModel
 class HistorialComprobantesViewModel @Inject constructor(
     private val comprobantes: ComprobantesRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoHistorial())
@@ -52,6 +56,14 @@ class HistorialComprobantesViewModel @Inject constructor(
 
     init {
         cargar(ModoCarga.COMPLETA)
+        // RNF-14: una revisión hecha en el panel aparece sin actualizar a mano.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect {
+                val e = _estado.value
+                if (e.cargando || e.refrescando) return@collect
+                cargar(ModoCarga.SILENCIOSA)
+            }
+        }
     }
 
     fun elegir(filtro: FiltroHistorial) {

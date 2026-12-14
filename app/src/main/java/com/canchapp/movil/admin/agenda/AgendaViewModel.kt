@@ -9,6 +9,9 @@ import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -52,6 +55,7 @@ enum class Cobro { PAGO, INASISTENCIA }
 @HiltViewModel
 class AgendaViewModel @Inject constructor(
     private val agenda: AgendaRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoAgenda())
@@ -63,6 +67,15 @@ class AgendaViewModel @Inject constructor(
 
     init {
         consultar(null)
+        // RNF-14: una reserva nueva o un pago de este día aparece sin actualizar a mano.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect { cambio ->
+                val e = _estado.value
+                if (e.cargando || e.refrescando || e.cobrando || e.fecha == null) return@collect
+                val esteDia = cambio is CambioEnVivo.Reserva && cambio.fecha == e.fecha
+                if (esteDia || cambio == CambioEnVivo.Reconectado) consultar(e.fecha, ModoCarga.SILENCIOSA)
+            }
+        }
     }
 
     fun recargar() = consultar(_estado.value.fecha)

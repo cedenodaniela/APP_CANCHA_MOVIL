@@ -10,6 +10,9 @@ import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +53,7 @@ data class EstadoDisponibilidad(
 class DisponibilidadViewModel @Inject constructor(
     private val disponibilidad: DisponibilidadRepository,
     private val reservas: ReservasRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoDisponibilidad())
@@ -62,6 +66,16 @@ class DisponibilidadViewModel @Inject constructor(
     init {
         consultar(null)
         cargarEnCurso()
+        // RNF-14: si otra persona toma o libera un bloque de este día, la grilla se actualiza sola.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect { cambio ->
+                val e = _estado.value
+                val esteDia = cambio is CambioEnVivo.Disponibilidad && cambio.fecha == e.fecha
+                if (e.cargando || e.refrescando || e.fecha == null) return@collect
+                if (esteDia || cambio == CambioEnVivo.Reconectado) consultar(e.fecha, ModoCarga.SILENCIOSA)
+                if (cambio is CambioEnVivo.Reserva || cambio == CambioEnVivo.Reconectado) cargarEnCurso()
+            }
+        }
     }
 
     /** Vuelve a consultar la fecha que se está viendo (o hoy, si aún no hay ninguna) y las reservas en curso. */

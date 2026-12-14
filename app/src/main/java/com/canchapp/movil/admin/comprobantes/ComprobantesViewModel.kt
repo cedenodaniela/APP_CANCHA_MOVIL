@@ -8,6 +8,9 @@ import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +49,7 @@ data class EstadoComprobantes(
 @HiltViewModel
 class ComprobantesViewModel @Inject constructor(
     private val comprobantes: ComprobantesRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoComprobantes())
@@ -55,6 +59,14 @@ class ComprobantesViewModel @Inject constructor(
 
     init {
         cargar()
+        // RNF-14: un comprobante recién subido o revisado en el panel aparece o sale de la lista.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect {
+                val e = _estado.value
+                if (e.cargando || e.refrescando || e.revisando) return@collect
+                cargar(ModoCarga.SILENCIOSA)
+            }
+        }
     }
 
     /** La primera carga, «Reintentar» y después de revisar uno. */
