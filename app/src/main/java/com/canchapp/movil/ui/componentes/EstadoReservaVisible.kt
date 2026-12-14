@@ -20,6 +20,7 @@ fun estadoReservaVisible(estado: String): EstadoReservaVisible = when (estado) {
     "PENDIENTE_COMPROBANTE" -> EstadoReservaVisible(R.string.estado_pendiente_comprobante, Naranja)
     "EN_VERIFICACION" -> EstadoReservaVisible(R.string.estado_en_verificacion, Violeta)
     "CONFIRMADA" -> EstadoReservaVisible(R.string.estado_confirmada, Verde)
+    "POR_CERRAR" -> EstadoReservaVisible(R.string.estado_por_cerrar, Naranja)
     "PAGADA" -> EstadoReservaVisible(R.string.estado_pagada, Verde)
     "COMPLETADA" -> EstadoReservaVisible(R.string.estado_completada, TextoSuave)
     "EXPIRADA" -> EstadoReservaVisible(R.string.estado_expirada, Rojo)

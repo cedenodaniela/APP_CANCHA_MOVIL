@@ -350,7 +350,7 @@ fun CanchAppNavHost(
                         when (aviso.tipo) {
                             "COMPROBANTE_POR_VERIFICAR", "ALERTA_CANCELACION" ->
                                 EnlaceAviso(R.string.aviso_ver_comprobantes) { irA(SeccionAdministrador.COMPROBANTES) }
-                            "NUEVA_RESERVA", "RESERVA_CANCELADA" ->
+                            "NUEVA_RESERVA", "RESERVA_CANCELADA", "RESERVA_POR_CERRAR" ->
                                 EnlaceAviso(R.string.aviso_ver_agenda) { irA(SeccionAdministrador.AGENDA) }
                             else -> null
                         }

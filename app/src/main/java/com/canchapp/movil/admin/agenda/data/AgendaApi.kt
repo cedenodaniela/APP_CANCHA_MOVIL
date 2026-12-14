@@ -42,6 +42,10 @@ data class ReservaAgendaDto(
     val telefono: String? = null,
     /** Lo que falta cobrar: el total menos el saldo a favor que usó el cliente (RF-11). */
     val montoAPagar: String? = null,
+    /** El backend dice si se puede registrar ahora el pago en efectivo: confirmada o por cerrar (RF-10). */
+    val cobrable: Boolean = false,
+    /** El backend dice si ya se puede marcar «No asistió»: desde la hora de inicio (RN-08, DERCAS 0.8). */
+    val inasistenciaMarcable: Boolean = false,
 )
 
 @Serializable

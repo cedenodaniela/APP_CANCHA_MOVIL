@@ -247,6 +247,8 @@
     <string name="estado_confirmada">Confirmada</string>
     <string name="estado_completada">Completada</string>
     <string name="estado_no_asistio">No asistió</string>
+    <string name="estado_por_cerrar">Por cerrar</string>
+    <string name="texto_por_cerrar">El horario terminó y el pago en efectivo no se registró. El complejo cerrará la reserva; mientras tanto no puedes reservar otra en efectivo.</string>
     <string name="estado_cancelada">Cancelada</string>
     <string name="estado_desconocido">Sin estado</string>
 
@@ -267,6 +269,7 @@
     <string name="texto_reserva_confirmada">¡Listo! Tu reserva está confirmada.</string>
     <string name="accion_registrar_pago">Registrar pago de $%1$s</string>
     <string name="accion_no_asistio">No asistió</string>
+    <string name="agenda_inasistencia_desde_inicio">«No asistió» se puede marcar desde las %1$s, la hora de inicio.</string>
     <string name="accion_confirmar">Confirmar</string>
     <string name="titulo_registrar_pago">¿Registrar el pago?</string>
     <string name="texto_registrar_pago">Confirma que recibiste $%1$s en efectivo de %2$s. La reserva quedará pagada.</string>

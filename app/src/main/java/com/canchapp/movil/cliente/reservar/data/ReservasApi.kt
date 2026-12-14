@@ -164,6 +164,7 @@ object EstadosReserva {
     const val PAGADA = "PAGADA"
     const val RECHAZADA = "RECHAZADA"
     const val CONFIRMADA = "CONFIRMADA"
+    const val POR_CERRAR = "POR_CERRAR"
     const val COMPLETADA = "COMPLETADA"
     const val NO_ASISTIO = "NO_ASISTIO"
     const val CANCELADA = "CANCELADA"

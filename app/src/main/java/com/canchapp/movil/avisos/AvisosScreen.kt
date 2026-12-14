@@ -288,7 +288,7 @@ private fun fecha(instante: String): String =
 private fun iconoDe(tipo: String): Pair<Int, Color> = when (tipo) {
     "PAGO_APROBADO", "SALDO_AGREGADO" -> R.drawable.ic_exito to Verde
     "COMPROBANTE_RECHAZADO", "RESERVA_EXPIRADA", "RESERVA_CANCELADA" -> R.drawable.ic_alerta to Rojo
-    "POR_EXPIRAR", "ALERTA_CANCELACION" -> R.drawable.ic_alerta to Naranja
+    "POR_EXPIRAR", "ALERTA_CANCELACION", "RESERVA_POR_CERRAR" -> R.drawable.ic_alerta to Naranja
     "COMPROBANTE_POR_VERIFICAR" -> R.drawable.ic_comprobante to Violeta
     "RECORDATORIO_PARTIDO", "NUEVA_RESERVA" -> R.drawable.ic_agenda to Verde
     else -> R.drawable.ic_campana to Verde
