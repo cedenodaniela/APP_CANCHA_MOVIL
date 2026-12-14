@@ -9,6 +9,9 @@ import com.canchapp.movil.core.red.MarcaDeCarga
 import com.canchapp.movil.core.red.MensajeError
 import com.canchapp.movil.core.red.ModoCarga
 import com.canchapp.movil.core.red.aMensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import com.canchapp.movil.core.tiemporeal.SinTiempoReal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +73,7 @@ data class EstadoMisReservas(
 @HiltViewModel
 class MisReservasViewModel @Inject constructor(
     private val reservas: ReservasRepository,
+    tiempoReal: CanalTiempoReal = SinTiempoReal,
 ) : ViewModel() {
 
     private val _estado = MutableStateFlow(EstadoMisReservas())
@@ -79,6 +83,13 @@ class MisReservasViewModel @Inject constructor(
 
     init {
         recargarTodo(ModoCarga.COMPLETA)
+        // RNF-14: el administrador aprobó, rechazó o cobró una reserva del cliente.
+        viewModelScope.launch {
+            tiempoReal.cambios.collect { cambio ->
+                if (cambio is CambioEnVivo.Disponibilidad || _estado.value.ocupada) return@collect
+                recargarTodo(ModoCarga.SILENCIOSA)
+            }
+        }
     }
 
     fun elegir(pestana: PestanaMisReservas) {

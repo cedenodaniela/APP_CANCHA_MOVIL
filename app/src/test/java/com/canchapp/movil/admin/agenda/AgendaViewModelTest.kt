@@ -6,6 +6,9 @@ import com.canchapp.movil.admin.agenda.data.CanchaAgendaDto
 import com.canchapp.movil.admin.agenda.data.EfectivoDto
 import com.canchapp.movil.admin.agenda.data.ReservaAgendaDto
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.core.tiemporeal.CambioEnVivo
+import com.canchapp.movil.core.tiemporeal.CanalTiempoReal
+import kotlinx.coroutines.flow.MutableSharedFlow
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -55,6 +58,31 @@ class AgendaViewModelTest {
 
         assertEquals(hoy, viewModel.estado.value.fecha)
         assertEquals(1, viewModel.estado.value.agenda?.canchas?.single()?.reservas?.size)
+    }
+
+    @Test
+    fun `dada la agenda de hoy, cuando llega un cambio de una reserva de hoy, entonces la recarga sola, y uno de otro día no (RNF-14)`() = runTest(despachador) {
+        val cambios = MutableSharedFlow<CambioEnVivo>(extraBufferCapacity = 4)
+        val enVivo = object : CanalTiempoReal {
+            override val cambios = cambios
+        }
+        coEvery { repositorio.agenda(null) } returns Result.success(agenda(hoy))
+        coEvery { repositorio.agenda(hoy) } returns Result.success(agenda(hoy))
+        val viewModel = AgendaViewModel(repositorio, enVivo)
+        advanceUntilIdle()
+
+        cambios.emit(CambioEnVivo.Reserva(20, 1, hoy.plusDays(1), "CONFIRMADA"))
+        advanceUntilIdle()
+        coVerify(exactly = 0) { repositorio.agenda(hoy) }
+
+        cambios.emit(CambioEnVivo.Reserva(21, 1, hoy, "CONFIRMADA"))
+        advanceUntilIdle()
+        coVerify(exactly = 1) { repositorio.agenda(hoy) }
+        assertEquals(hoy, viewModel.estado.value.fecha)
+
+        cambios.emit(CambioEnVivo.Reconectado)
+        advanceUntilIdle()
+        coVerify(exactly = 2) { repositorio.agenda(hoy) }
     }
 
     @Test
