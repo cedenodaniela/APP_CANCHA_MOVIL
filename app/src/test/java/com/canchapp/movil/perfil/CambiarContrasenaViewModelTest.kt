@@ -1,6 +1,11 @@
 package com.canchapp.movil.perfil
 
 import com.canchapp.movil.core.red.MensajeError
+import com.canchapp.movil.auth.data.RespuestaLogin
+import com.canchapp.movil.core.sesion.Rol
+import com.canchapp.movil.core.sesion.Sesion
+import com.canchapp.movil.core.sesion.SesionRepository
+import com.canchapp.movil.core.sesion.UsuarioSesion
 import com.canchapp.movil.perfil.data.PerfilRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,6 +33,7 @@ class CambiarContrasenaViewModelTest {
 
     private val despachador = StandardTestDispatcher()
     private val repositorio = mockk<PerfilRepository>()
+    private val sesiones = mockk<SesionRepository>(relaxed = true)
 
     @Before
     fun preparar() = Dispatchers.setMain(despachador)
@@ -36,7 +42,7 @@ class CambiarContrasenaViewModelTest {
     fun limpiar() = Dispatchers.resetMain()
 
     private fun llenado(nueva: String = "nueva-1234", confirmacion: String = "nueva-1234") =
-        CambiarContrasenaViewModel(repositorio).apply {
+        CambiarContrasenaViewModel(repositorio, sesiones).apply {
             cambiarActual("actual-123")
             cambiarNueva(nueva)
             cambiarConfirmacion(confirmacion)
@@ -73,13 +79,16 @@ class CambiarContrasenaViewModelTest {
     }
 
     @Test
-    fun `dados datos correctos, cuando envia, entonces la cambia y olvida lo escrito`() = runTest(despachador) {
-        coEvery { repositorio.cambiarContrasena("actual-123", "nueva-1234") } returns Result.success(Unit)
+    fun `dados datos correctos, cuando envia, entonces la cambia, sigue con el token nuevo y olvida lo escrito`() = runTest(despachador) {
+        val usuario = UsuarioSesion(7, "Ana", Rol.CLIENTE)
+        coEvery { repositorio.cambiarContrasena("actual-123", "nueva-1234") } returns
+            Result.success(RespuestaLogin("token-nuevo", usuario))
         val viewModel = llenado()
 
         viewModel.enviar()
         advanceUntilIdle()
 
         assertEquals(EstadoCambioContrasena(cambiada = true), viewModel.estado.value)
+        coVerify { sesiones.guardar(Sesion("token-nuevo", usuario)) }
     }
 }

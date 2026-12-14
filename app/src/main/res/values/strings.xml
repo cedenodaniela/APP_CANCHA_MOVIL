@@ -459,7 +459,7 @@
     <string name="accion_cambiar_contrasena">Cambiar contraseña</string>
     <string name="campo_contrasena_actual">Contraseña actual</string>
     <string name="campo_confirmar_nueva">Confirma la contraseña nueva</string>
-    <string name="contrasena_actualizada">Tu contraseña se cambió. Úsala la próxima vez que inicies sesión.</string>
+    <string name="contrasena_actualizada">Tu contraseña se cambió. Se cerraron tus sesiones en otros dispositivos.</string>
 
     <plurals name="reporte_veces">
         <item quantity="one">%d vez</item>

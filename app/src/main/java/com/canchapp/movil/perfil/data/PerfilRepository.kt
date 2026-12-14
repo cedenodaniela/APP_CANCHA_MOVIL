@@ -1,5 +1,6 @@
 package com.canchapp.movil.perfil.data
 
+import com.canchapp.movil.auth.data.RespuestaLogin
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,7 +27,8 @@ class PerfilRepository @Inject constructor(
     suspend fun actualizar(nombre: String, apellido: String, telefono: String): Result<PerfilDto> =
         intentar { api.actualizar(ActualizacionPerfilDto(nombre.trim(), apellido.trim(), telefono.trim())) }
 
-    suspend fun cambiarContrasena(actual: String, nueva: String): Result<Unit> =
+    /** La sesión nueva que responde el backend: la anterior deja de servir (DERCAS 0.8). */
+    suspend fun cambiarContrasena(actual: String, nueva: String): Result<RespuestaLogin> =
         intentar { api.cambiarContrasena(CambioContrasenaDto(actual, nueva)) }
 
     private inline fun <T> intentar(bloque: () -> T): Result<T> =
