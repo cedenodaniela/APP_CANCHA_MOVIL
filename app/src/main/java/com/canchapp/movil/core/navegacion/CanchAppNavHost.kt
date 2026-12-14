@@ -49,6 +49,8 @@ import com.canchapp.movil.cliente.reservar.ConfirmarReservaScreen
 import com.canchapp.movil.cliente.reservar.DisponibilidadScreen
 import com.canchapp.movil.core.sesion.EstadoSesion
 import com.canchapp.movil.core.sesion.Rol
+import com.canchapp.movil.perfil.BotonVolverPerfil
+import com.canchapp.movil.perfil.PerfilScreen
 import com.canchapp.movil.ui.componentes.MenuAdministrador
 import com.canchapp.movil.ui.componentes.MenuCliente
 import com.canchapp.movil.ui.componentes.NavegacionCliente
@@ -158,6 +160,11 @@ fun CanchAppNavHost(
         }
     }
 
+    /** «Mi perfil» del cliente se abre encima de la sección actual; «atrás» vuelve a ella (RF-24). */
+    fun abrirPerfilCliente() {
+        navController.navigate(Destino.PerfilCliente) { launchSingleTop = true }
+    }
+
     /**
      * Cambia de sección desde el menú del administrador. La Agenda es la base: las otras secciones
      * se abren encima de ella, sin apilarse entre sí, y «atrás» siempre vuelve a la Agenda.
@@ -170,6 +177,7 @@ fun CanchAppNavHost(
             SeccionAdministrador.REPORTES -> Destino.Reportes
             SeccionAdministrador.AVISOS -> Destino.AvisosAdministrador
             SeccionAdministrador.AJUSTES -> Destino.Ajustes
+            SeccionAdministrador.PERFIL -> Destino.PerfilAdministrador
         }
         if (destino == Destino.Agenda) {
             navController.popBackStack<Destino.Agenda>(inclusive = false)
@@ -246,7 +254,7 @@ fun CanchAppNavHost(
         }
         // Reservar y Mis reservas se actualizan solas al volver a verse (AlVolverAPantalla).
         composable<Destino.Reservar> {
-            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
+            MenuCliente(nombre, viewModel::cerrarSesion, ::abrirPerfilCliente) { abrirMenu ->
             NavegacionCliente(SeccionCliente.RESERVAR, ::irACliente, noLeidos) {
                 DisponibilidadScreen(
                     alAbrirMenu = abrirMenu,
@@ -259,7 +267,7 @@ fun CanchAppNavHost(
             }
         }
         composable<Destino.MisReservas> {
-            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
+            MenuCliente(nombre, viewModel::cerrarSesion, ::abrirPerfilCliente) { abrirMenu ->
             NavegacionCliente(SeccionCliente.MIS_RESERVAS, ::irACliente, noLeidos) {
                 MisReservasScreen(
                     alAbrir = { id -> navController.navigate(Destino.Pago(id)) { launchSingleTop = true } },
@@ -323,7 +331,7 @@ fun CanchAppNavHost(
             )
         }
         composable<Destino.AvisosCliente> {
-            MenuCliente(nombre, viewModel::cerrarSesion) { abrirMenu ->
+            MenuCliente(nombre, viewModel::cerrarSesion, ::abrirPerfilCliente) { abrirMenu ->
             NavegacionCliente(SeccionCliente.AVISOS, ::irACliente, noLeidos) {
                 AvisosScreen(
                     navegacion = { BotonMenu(abrirMenu) },
@@ -353,6 +361,14 @@ fun CanchAppNavHost(
         composable<Destino.Reportes> {
             MenuAdministrador(SeccionAdministrador.REPORTES, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
                 ReportesScreen(alAbrirMenu = abrirMenu)
+            }
+        }
+        composable<Destino.PerfilCliente> {
+            PerfilScreen(navegacion = { BotonVolverPerfil { navController.popBackStack() } })
+        }
+        composable<Destino.PerfilAdministrador> {
+            MenuAdministrador(SeccionAdministrador.PERFIL, nombre, ::irA, viewModel::cerrarSesion, noLeidos) { abrirMenu ->
+                PerfilScreen(navegacion = { BotonMenu(abrirMenu) })
             }
         }
         composable<Destino.Ajustes> {

@@ -50,17 +50,19 @@ enum class SeccionAdministrador(@StringRes val titulo: Int, @DrawableRes val ico
     REPORTES(R.string.menu_reportes, R.drawable.ic_reporte),
     AVISOS(R.string.menu_avisos, R.drawable.ic_campana),
     AJUSTES(R.string.menu_ajustes, R.drawable.ic_ajustes),
+    PERFIL(R.string.menu_perfil, R.drawable.ic_persona),
 }
 
 /** Etiquetas para las pruebas de pantalla. */
 object EtiquetasMenu {
     const val SALIR = "menu_salir"
+    const val PERFIL_CLIENTE = "menu_perfil_cliente"
     fun seccion(s: SeccionAdministrador) = "menu_${s.name}"
 }
 
 /**
  * Menú lateral (hamburguesa) del administrador: Agenda, Comprobantes, Canchas, Reportes, Avisos (con los
- * que faltan por leer), Ajustes del complejo y Salir.
+ * que faltan por leer), Ajustes del complejo, Mi perfil y Salir.
  *
  * Envuelve una pantalla principal y le pasa `abrirMenu` para el ícono ☰ de su barra superior.
  * «Salir» pide confirmación antes de cerrar la sesión.

@@ -21,10 +21,10 @@ class MenuClienteTest {
     @get:Rule
     val reglaCompose = createComposeRule()
 
-    private fun mostrarMenu(alSalir: () -> Unit = {}) {
+    private fun mostrarMenu(alSalir: () -> Unit = {}, alAbrirPerfil: () -> Unit = {}) {
         reglaCompose.setContent {
             CanchAppTheme {
-                MenuCliente("Ana", alSalir) { abrirMenu ->
+                MenuCliente("Ana", alSalir, alAbrirPerfil) { abrirMenu ->
                     PantallaPendiente(titulo = "Reservar", requerimiento = "RF-06", alAbrirMenu = abrirMenu)
                 }
             }
@@ -61,5 +61,15 @@ class MenuClienteTest {
         reglaCompose.onNodeWithTag(EtiquetasCerrarSesion.CONFIRMAR).performClick()
 
         assertTrue(salio)
+    }
+
+    @Test
+    fun dadoElMenu_cuandoPulsaMiPerfil_entoncesLoAbre() {
+        var abrio = false
+        mostrarMenu(alAbrirPerfil = { abrio = true })
+
+        reglaCompose.onNodeWithTag(EtiquetasMenu.PERFIL_CLIENTE).performClick()
+
+        assertTrue(abrio)
     }
 }
