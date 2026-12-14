@@ -40,7 +40,7 @@ import kotlin.time.Duration.Companion.seconds
  * notificación push (RF-16).
  *
  * - El cliente escucha la disponibilidad (sin datos de otros clientes) y sus propias reservas.
- * - El administrador escucha todas las reservas y comprobantes.
+ * - El administrador escucha todas las reservas y comprobantes, y la disponibilidad (bloqueos).
  *
  * Si la conexión se cae, reintenta con espera creciente (de 3 a 30 segundos) y, al volver, avisa
  * [CambioEnVivo.Reconectado] para que las pantallas recarguen lo que pudo perderse.
@@ -135,7 +135,7 @@ class TiempoRealStomp internal constructor(
 
         fun destinosDe(rol: Rol): List<String> = when (rol) {
             Rol.CLIENTE -> listOf(DISPONIBILIDAD, RESERVAS_PROPIAS)
-            Rol.ADMINISTRADOR -> listOf(ADMINISTRACION_RESERVAS)
+            Rol.ADMINISTRADOR -> listOf(ADMINISTRACION_RESERVAS, DISPONIBILIDAD)
         }
 
         /** Un mensaje que no se entiende se descarta: no debe tumbar la conexión. */
@@ -155,7 +155,7 @@ class TiempoRealStomp internal constructor(
     }
 
     @Serializable
-    private data class MensajeDisponibilidad(val canchaId: Long, val fecha: String)
+    private data class MensajeDisponibilidad(val canchaId: Long? = null, val fecha: String)
 
     @Serializable
     private data class MensajeReserva(val reservaId: Long, val canchaId: Long, val fecha: String, val estado: String)

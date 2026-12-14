@@ -61,7 +61,7 @@ class AgendaViewModelTest {
     }
 
     @Test
-    fun `dada la agenda de hoy, cuando llega un cambio de una reserva de hoy, entonces la recarga sola, y uno de otro día no (RNF-14)`() = runTest(despachador) {
+    fun `dada la agenda de hoy, cuando cambia el horario de hoy, entonces la recarga sola, y si es de otro día no (RNF-14)`() = runTest(despachador) {
         val cambios = MutableSharedFlow<CambioEnVivo>(extraBufferCapacity = 4)
         val enVivo = object : CanalTiempoReal {
             override val cambios = cambios
@@ -71,11 +71,12 @@ class AgendaViewModelTest {
         val viewModel = AgendaViewModel(repositorio, enVivo)
         advanceUntilIdle()
 
-        cambios.emit(CambioEnVivo.Reserva(20, 1, hoy.plusDays(1), "CONFIRMADA"))
+        cambios.emit(CambioEnVivo.Disponibilidad(1, hoy.plusDays(1)))
         advanceUntilIdle()
         coVerify(exactly = 0) { repositorio.agenda(hoy) }
 
-        cambios.emit(CambioEnVivo.Reserva(21, 1, hoy, "CONFIRMADA"))
+        // Una reserva o un bloqueo de todo el complejo hoy.
+        cambios.emit(CambioEnVivo.Disponibilidad(null, hoy))
         advanceUntilIdle()
         coVerify(exactly = 1) { repositorio.agenda(hoy) }
         assertEquals(hoy, viewModel.estado.value.fecha)

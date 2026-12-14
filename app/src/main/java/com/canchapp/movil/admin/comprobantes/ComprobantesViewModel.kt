@@ -61,7 +61,9 @@ class ComprobantesViewModel @Inject constructor(
         cargar()
         // RNF-14: un comprobante recién subido o revisado en el panel aparece o sale de la lista.
         viewModelScope.launch {
-            tiempoReal.cambios.collect {
+            tiempoReal.cambios.collect { cambio ->
+                // Los bloqueos no tocan los comprobantes.
+                if (cambio is CambioEnVivo.Disponibilidad) return@collect
                 val e = _estado.value
                 if (e.cargando || e.refrescando || e.revisando) return@collect
                 cargar(ModoCarga.SILENCIOSA)

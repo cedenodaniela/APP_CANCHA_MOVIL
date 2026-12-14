@@ -55,13 +55,16 @@ class TiempoRealStompTest {
     }
 
     @Test
-    fun `dado un administrador, entonces escucha todas las reservas y comprobantes`() = runTest {
+    fun `dado un administrador, entonces escucha todas las reservas y comprobantes, y los bloqueos`() = runTest {
         val (canal, _) = canal()
         sesion.value = admin
         canal.aLaVista(true)
         runCurrent()
 
-        assertEquals(setOf(TiempoRealStomp.ADMINISTRACION_RESERVAS), conexion.ultima().destinos.keys)
+        assertEquals(
+            setOf(TiempoRealStomp.ADMINISTRACION_RESERVAS, TiempoRealStomp.DISPONIBILIDAD),
+            conexion.ultima().destinos.keys,
+        )
     }
 
     @Test
@@ -150,6 +153,14 @@ class TiempoRealStompTest {
     fun `dada la URL de la API, entonces el tiempo real usa el mismo servidor en ws o wss`() {
         assertEquals("ws://10.0.2.2:8080/ws", TiempoRealStomp.urlTiempoReal("http://10.0.2.2:8080/api/v1/".toHttpUrl()))
         assertEquals("wss://api.canchapp.example/ws", TiempoRealStomp.urlTiempoReal("https://api.canchapp.example/api/v1/".toHttpUrl()))
+    }
+
+    @Test
+    fun `dado un bloqueo de todo el complejo, entonces llega como disponibilidad sin cancha`() {
+        assertEquals(
+            CambioEnVivo.Disponibilidad(null, LocalDate.of(2026, 12, 20)),
+            TiempoRealStomp.interpretar(TiempoRealStomp.DISPONIBILIDAD, """{"canchaId":null,"fecha":"2026-12-20"}"""),
+        )
     }
 
     @Test

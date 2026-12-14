@@ -67,12 +67,13 @@ class AgendaViewModel @Inject constructor(
 
     init {
         consultar(null)
-        // RNF-14: una reserva nueva o un pago de este día aparece sin actualizar a mano.
+        // RNF-14: una reserva, un pago o un bloqueo de este día aparece sin actualizar a mano. Todo cambio
+        // de reserva llega también como cambio de disponibilidad, así que basta con escuchar ese.
         viewModelScope.launch {
             tiempoReal.cambios.collect { cambio ->
                 val e = _estado.value
                 if (e.cargando || e.refrescando || e.cobrando || e.fecha == null) return@collect
-                val esteDia = cambio is CambioEnVivo.Reserva && cambio.fecha == e.fecha
+                val esteDia = cambio is CambioEnVivo.Disponibilidad && cambio.fecha == e.fecha
                 if (esteDia || cambio == CambioEnVivo.Reconectado) consultar(e.fecha, ModoCarga.SILENCIOSA)
             }
         }
