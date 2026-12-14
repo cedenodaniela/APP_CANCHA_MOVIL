@@ -42,6 +42,15 @@ class SesionRepository @Inject constructor(
         almacen.edit { it[CLAVE_SESION] = cifrada }
     }
 
+    /**
+     * Cambia el nombre guardado después de editar «Mi perfil» (RF-24), para que el menú lateral lo muestre
+     * enseguida. El token no cambia: el backend toma el usuario por su id, no por el nombre.
+     */
+    suspend fun actualizarNombre(nombre: String) {
+        val activa = estado.value as? EstadoSesion.Activa ?: return
+        guardar(activa.sesion.copy(usuario = activa.sesion.usuario.copy(nombre = nombre)))
+    }
+
     override suspend fun cerrarSesion() {
         almacen.edit { it.remove(CLAVE_SESION) }
     }

@@ -66,6 +66,14 @@ sealed interface Destino {
     @Serializable
     data object Reportes : Destino
 
+    /** Pantalla 18 · Mi perfil del cliente, encima de su sección y con «atrás» (RF-24). */
+    @Serializable
+    data object PerfilCliente : Destino
+
+    /** Pantalla 18 · Mi perfil del administrador, con el menú lateral (RF-24). */
+    @Serializable
+    data object PerfilAdministrador : Destino
+
     /** Pantalla 7 · Agenda del día del administrador (RF-15). */
     @Serializable
     data object Agenda : Destino

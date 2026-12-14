@@ -429,6 +429,38 @@
     <string name="reporte_franja">De %1$s a %2$s</string>
     <string name="reporte_franja_detalle">De %1$s a %2$s: %3$s %%</string>
     <string name="reporte_clientes_inasistencias">Clientes que no asistieron</string>
+    <!-- Mi perfil (pantalla 18, RF-24) -->
+    <string name="menu_perfil">Mi perfil</string>
+    <string name="titulo_perfil">Mi perfil</string>
+    <string name="cargando_perfil">Cargando tu perfil…</string>
+    <string name="cliente_desde">Cliente desde %1$s</string>
+    <string name="administrador_desde">Administrador desde %1$s</string>
+    <string name="seccion_datos_cuenta">Tus datos</string>
+    <string name="etiqueta_correo">Correo</string>
+    <string name="etiqueta_telefono">Teléfono</string>
+    <string name="sin_telefono">Sin teléfono</string>
+    <string name="ayuda_correo_fijo">El correo no se cambia: es con el que inicias sesión y recuperas tu contraseña.</string>
+    <string name="accion_editar_datos">Editar datos</string>
+    <string name="datos_guardados">Tus datos se guardaron.</string>
+    <string name="seccion_pagos">Tus pagos</string>
+    <string name="etiqueta_saldo_favor">Saldo a favor</string>
+    <string name="ayuda_saldo_favor">Se usa al pagar una reserva. No se devuelve en dinero.</string>
+    <string name="monto_dolares">$%1$s</string>
+    <string name="etiqueta_pago_efectivo">Pago en efectivo</string>
+    <string name="efectivo_disponible">Puedes reservar pagando en efectivo.</string>
+    <string name="estado_efectivo_disponible">Disponible</string>
+    <string name="estado_efectivo_no_disponible">No disponible</string>
+    <plurals name="texto_inasistencias">
+        <item quantity="one">%d inasistencia registrada</item>
+        <item quantity="other">%d inasistencias registradas</item>
+    </plurals>
+    <string name="sin_inasistencias">Sin inasistencias</string>
+    <string name="seccion_seguridad">Seguridad</string>
+    <string name="accion_cambiar_contrasena">Cambiar contraseña</string>
+    <string name="campo_contrasena_actual">Contraseña actual</string>
+    <string name="campo_confirmar_nueva">Confirma la contraseña nueva</string>
+    <string name="contrasena_actualizada">Tu contraseña se cambió. Úsala la próxima vez que inicies sesión.</string>
+
     <plurals name="reporte_veces">
         <item quantity="one">%d vez</item>
         <item quantity="other">%d veces</item>
