@@ -352,6 +352,9 @@ private fun Tarjeta(r: ReservaDetalleDto, proxima: Boolean, alAbrir: () -> Unit)
                     Text(stringResource(R.string.texto_vence_comprobante, it), style = MaterialTheme.typography.bodySmall, color = TextoSuave)
                 }
             }
+            if (r.estado == EstadosReserva.POR_CERRAR) {
+                Text(stringResource(R.string.texto_por_cerrar), style = MaterialTheme.typography.bodySmall, color = TextoSuave)
+            }
             if (r.estado == EstadosReserva.RECHAZADA && !r.motivoRechazo.isNullOrBlank()) {
                 Text(r.motivoRechazo, style = MaterialTheme.typography.bodySmall, color = TextoSuave)
             }

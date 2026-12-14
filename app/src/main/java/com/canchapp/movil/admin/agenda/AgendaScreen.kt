@@ -81,6 +81,7 @@ object EtiquetasAgenda {
     const val REINTENTAR = "agenda_reintentar"
     const val REGISTRAR_PAGO = "agenda_registrar_pago"
     const val NO_ASISTIO = "agenda_no_asistio"
+    const val INASISTENCIA_DESDE_INICIO = "agenda_inasistencia_desde_inicio"
     const val CONFIRMAR = "agenda_confirmar"
     fun reserva(id: Long) = "agenda_reserva_$id"
 }
@@ -335,13 +336,14 @@ private fun FilaBloqueo(b: BloqueoAgendaDto) {
 }
 
 /**
- * Detalle de una reserva. Una confirmada en efectivo ofrece «Registrar pago» y «No asistió» (RF-10),
- * siempre con confirmación: las dos son definitivas.
+ * Detalle de una reserva. Una en efectivo confirmada o por cerrar ofrece «Registrar pago» y, desde la
+ * hora de inicio, «No asistió» (RF-10, DERCAS 0.8), siempre con confirmación: las dos son definitivas.
+ * Qué acción está disponible lo dice el backend; la app no compara horas.
  */
 @Composable
 private fun DetalleReserva(r: ReservaAgendaDto, estadoAgenda: EstadoAgenda, acciones: AccionesAgenda) {
     val estado = estadoReservaVisible(r.estado)
-    val porCobrar = r.estado == "CONFIRMADA" && r.metodoPago == "EFECTIVO"
+    val porCobrar = r.cobrable
     var confirmando by rememberSaveable(r.id) { mutableStateOf<Cobro?>(null) }
 
     AlertDialog(
@@ -363,15 +365,24 @@ private fun DetalleReserva(r: ReservaAgendaDto, estadoAgenda: EstadoAgenda, acci
                             .heightIn(min = 48.dp)
                             .testTag(EtiquetasAgenda.REGISTRAR_PAGO),
                     ) { Text(stringResource(R.string.accion_registrar_pago, r.montoAPagar ?: r.total)) }
-                    OutlinedButton(
-                        onClick = { confirmando = Cobro.INASISTENCIA },
-                        enabled = !estadoAgenda.cobrando,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Rojo),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag(EtiquetasAgenda.NO_ASISTIO),
-                    ) { Text(stringResource(R.string.accion_no_asistio)) }
+                    if (r.inasistenciaMarcable) {
+                        OutlinedButton(
+                            onClick = { confirmando = Cobro.INASISTENCIA },
+                            enabled = !estadoAgenda.cobrando,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Rojo),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag(EtiquetasAgenda.NO_ASISTIO),
+                        ) { Text(stringResource(R.string.accion_no_asistio)) }
+                    } else {
+                        Text(
+                            stringResource(R.string.agenda_inasistencia_desde_inicio, r.inicio),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextoSuave,
+                            modifier = Modifier.testTag(EtiquetasAgenda.INASISTENCIA_DESDE_INICIO),
+                        )
+                    }
                 }
             }
         },
@@ -428,7 +439,7 @@ private fun AgendaPreview() {
                         CanchaAgendaDto(
                             1, "Cancha 1",
                             reservas = listOf(
-                                ReservaAgendaDto(1, "10:00", "11:00", "CONFIRMADA", "EFECTIVO", "20.00", "Ana Mera"),
+                                ReservaAgendaDto(1, "10:00", "11:00", "POR_CERRAR", "EFECTIVO", "20.00", "Ana Mera", cobrable = true, inasistenciaMarcable = true),
                                 ReservaAgendaDto(2, "18:00", "19:00", "EN_VERIFICACION", "TRANSFERENCIA", "25.00", "Luis Zambrano"),
                             ),
                             bloqueos = listOf(BloqueoAgendaDto(1, "14:00", "15:00", "Mantenimiento")),
