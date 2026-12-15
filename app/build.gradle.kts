@@ -28,6 +28,21 @@ android {
         buildConfigField("String", "FIREBASE_SENDER_ID", "\"${propiedadLocal("canchapp.firebase.sender_id")}\"")
     }
 
+    // Firma del APK de entrega con una clave propia (DERCAS §8.3). El archivo y las contraseñas se leen de
+    // local.properties, que no se versiona; la clave (*.jks) tampoco se sube. Sin ellas, el release sale
+    // sin firmar.
+    val archivoFirma = propiedadLocal("canchapp.firma.archivo")
+    if (archivoFirma.isNotEmpty()) {
+        signingConfigs {
+            create("entrega") {
+                storeFile = file(archivoFirma)
+                storePassword = propiedadLocal("canchapp.firma.clave")
+                keyAlias = propiedadLocal("canchapp.firma.alias")
+                keyPassword = propiedadLocal("canchapp.firma.clave_alias").ifEmpty { propiedadLocal("canchapp.firma.clave") }
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Por defecto, 10.0.2.2: el localhost de la computadora visto desde el emulador.
@@ -36,8 +51,9 @@ android {
             buildConfigField("String", "API_URL", "\"${urlApiDebug()}\"")
         }
         release {
-            // Se reemplaza por la URL HTTPS del backend desplegado (RNF-02).
-            buildConfigField("String", "API_URL", "\"https://api.canchapp.example/api/v1/\"")
+            // URL HTTPS del backend desplegado (RNF-02), de canchapp.api.url.release en local.properties.
+            buildConfigField("String", "API_URL", "\"${urlApiRelease()}\"")
+            if (archivoFirma.isNotEmpty()) signingConfig = signingConfigs.getByName("entrega")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -141,3 +157,15 @@ fun urlApiDebug(): String {
     val url = propiedades.getProperty("canchapp.api.url")?.trim().orEmpty()
     return url.ifEmpty { "http://10.0.2.2:8080/api/v1/" }.let { if (it.endsWith("/")) it else "$it/" }
 }
+
+/**
+ * URL de la API en release: la del backend desplegado, de `canchapp.api.url.release` en local.properties
+ * (por ejemplo https://canchapp-api.onrender.com/api/v1/). Debe ser HTTPS (RNF-02): la versión release no
+ * permite HTTP. Sin esa clave queda una dirección de ejemplo y la app no podrá conectarse.
+ */
+fun urlApiRelease(): String {
+    val url = propiedadLocal("canchapp.api.url.release").ifEmpty { "https://api.canchapp.example/api/v1/" }
+    require(url.startsWith("https://")) { "canchapp.api.url.release debe empezar con https:// (RNF-02)" }
+    return if (url.endsWith("/")) url else "$url/"
+}
+
