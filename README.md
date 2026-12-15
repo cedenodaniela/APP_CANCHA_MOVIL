@@ -51,6 +51,19 @@ El botón del correo de recuperación lleva a una página del backend con el bot
 adb shell am start -W -a android.intent.action.VIEW -d "canchapp://restablecer-contrasena?token=EL_TOKEN" com.canchapp.movil
 ```
 
+## Versión release (ambiente desplegado)
+
+La versión release solo habla HTTPS (RNF-02) y toma la dirección del backend desplegado y la firma de `local.properties`, que no se versiona:
+
+```properties
+canchapp.api.url.release=https://canchapp-api.onrender.com/api/v1/
+canchapp.firma.archivo=C:/ruta/fuera/del/repo/canchapp.jks
+canchapp.firma.clave=…
+canchapp.firma.alias=canchapp
+```
+
+`./gradlew assembleRelease` deja el APK en `app/build/outputs/apk/release/`. Sin firma sale `app-release-unsigned.apk`, que no se puede instalar. La clave (`*.jks`) nunca se sube al repositorio. Paso a paso en `DESPLIEGUE.md` de `APP_CANCHA_BACKEND`.
+
 ## Pruebas
 
 ```bash
